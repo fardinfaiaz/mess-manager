@@ -33,6 +33,15 @@ If PHP reports a missing `zip` extension during `composer install`, enable `exte
 | F8 | Room leader role assignment and room roster manager | Fardin Faiaz | Implemented, manually tested |
 | F20 | Central notice board | Labonno Roy | Implemented, feature tests added |
 
+## Sprint 2 features
+| ID | Feature | Owner | Status |
+|----|---------|-------|--------|
+| F15 | Shared item borrowing log | Labonno Roy | Implemented, feature tests written |
+
+**Try F15:** as the manager, open **Shared items** and add an item. As a resident, borrow it with a return date, then return it.
+
+**Known limits of F15:** an item can be kept for at most 14 days, and there is no reminder message for late returns (they are only marked Overdue).
+
 ## MVC structure
 - Routes: `routes/web.php`
 - Middleware: `app/Http/Middleware/EnsureManager.php` (manager-only pages)

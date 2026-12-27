@@ -15,6 +15,7 @@ use App\Http\Controllers\TaskTypeController;
 use App\Http\Middleware\EnsureActiveMembership;
 use App\Http\Middleware\EnsureManagerOrRoomLeader;
 use App\Http\Controllers\NoticeController;
+use App\Http\Controllers\SharedItemController;
 
 Route::get('/', fn () => redirect()->route('dashboard'));
 
@@ -115,6 +116,18 @@ Route::middleware('auth')->group(function () {
         Route::post('/meals/guest/{guestMeal}/cancel', [MealController::class, 'cancelGuest'])->name('meals.guest.cancel');
     });
 
+
+    // F15 Shared item borrowing (Labonno)
+    Route::middleware(EnsureActiveMembership::class)->group(function () {
+        Route::get('/items', [SharedItemController::class, 'index'])->name('items.index');
+        Route::post('/items/{sharedItem}/borrow', [SharedItemController::class, 'borrow'])->name('items.borrow');
+        Route::post('/borrow-records/{borrowRecord}/return', [SharedItemController::class, 'returnItem'])->name('items.return');
+    });
+
+    Route::middleware(EnsureManager::class)->group(function () {
+        Route::post('/items', [SharedItemController::class, 'store'])->name('items.store');
+        Route::post('/items/{sharedItem}/condition', [SharedItemController::class, 'updateCondition'])->name('items.condition');
+    });
 
     // F2 Utility and bazar expenses (Prithu)
     Route::middleware(EnsureActiveMembership::class)->group(function () {
