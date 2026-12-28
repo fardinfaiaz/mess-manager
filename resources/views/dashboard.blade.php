@@ -59,10 +59,18 @@
 
         {{-- F19 Maintenance requests (Fardin) --}}
         <a class="btn" href="{{ route('maintenance.index') }}">Maintenance requests</a>
+
+        {{-- F18 Move-out clearance (Fardin) --}}
+        <a class="btn" href="{{ route('move-outs.index') }}">Move-out &amp; settlement</a>
     @else
         <p>You are not part of a mess yet.</p>
         <a class="btn" href="{{ route('messes.search') }}">Find a mess to join</a>
         <a class="btn" href="{{ route('messes.create') }}">Create a new mess</a>
+
+        {{-- F18: the final statement stays available after leaving a mess --}}
+        @if ($lastMoveOut)
+            <a class="btn" href="{{ route('move-outs.show', $lastMoveOut) }}">My final settlement ({{ $lastMoveOut->mess->name }})</a>
+        @endif
 
         @if ($requests->isNotEmpty())
             <h3>Your join requests</h3>

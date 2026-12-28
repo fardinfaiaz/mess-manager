@@ -16,6 +16,7 @@ use App\Http\Middleware\EnsureActiveMembership;
 use App\Http\Middleware\EnsureManagerOrRoomLeader;
 use App\Http\Controllers\NoticeController;
 use App\Http\Controllers\SharedItemController;
+use App\Http\Controllers\MoveOutController;
 use App\Http\Controllers\RepairTicketController;
 use App\Http\Controllers\ComplaintController;
 
@@ -151,6 +152,21 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware(EnsureManager::class)->group(function () {
         Route::post('/maintenance/{repairTicket}/status', [RepairTicketController::class, 'updateStatus'])->name('maintenance.status');
+    });
+
+    // F18 Move-out clearance (Fardin)
+    Route::middleware(EnsureActiveMembership::class)->group(function () {
+        Route::get('/move-outs', [MoveOutController::class, 'index'])->name('move-outs.index');
+        Route::post('/move-outs', [MoveOutController::class, 'store'])->name('move-outs.store');
+        Route::post('/move-outs/{moveOutRequest}/cancel', [MoveOutController::class, 'cancel'])->name('move-outs.cancel');
+    });
+
+    // No membership middleware: a resident can still open their statement after leaving
+    Route::get('/move-outs/{moveOutRequest}', [MoveOutController::class, 'show'])->name('move-outs.show');
+
+    Route::middleware(EnsureManager::class)->group(function () {
+        Route::post('/move-outs/{moveOutRequest}/settle', [MoveOutController::class, 'settle'])->name('move-outs.settle');
+        Route::post('/move-outs/{moveOutRequest}/complete', [MoveOutController::class, 'complete'])->name('move-outs.complete');
     });
 
     // F2 Utility and bazar expenses (Prithu)
