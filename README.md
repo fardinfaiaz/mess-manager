@@ -37,6 +37,7 @@ If PHP reports a missing `zip` extension during `composer install`, enable `exte
 | ID | Feature | Owner | Status |
 |----|---------|-------|--------|
 | F15 | Shared item borrowing log | Labonno Roy | Implemented, feature tests written |
+| F17 | Feedback and complaint registry | Fardin Faiaz | Implemented, feature tests written |
 
 **Try F15:** as the manager, open **Shared items** and add an item. As a resident, borrow it with a return date, then return it.
 

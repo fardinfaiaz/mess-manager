@@ -16,6 +16,7 @@ use App\Http\Middleware\EnsureActiveMembership;
 use App\Http\Middleware\EnsureManagerOrRoomLeader;
 use App\Http\Controllers\NoticeController;
 use App\Http\Controllers\SharedItemController;
+use App\Http\Controllers\ComplaintController;
 
 Route::get('/', fn () => redirect()->route('dashboard'));
 
@@ -127,6 +128,17 @@ Route::middleware('auth')->group(function () {
     Route::middleware(EnsureManager::class)->group(function () {
         Route::post('/items', [SharedItemController::class, 'store'])->name('items.store');
         Route::post('/items/{sharedItem}/condition', [SharedItemController::class, 'updateCondition'])->name('items.condition');
+    });
+
+    // F17 Complaint registry (Fardin)
+    Route::middleware(EnsureActiveMembership::class)->group(function () {
+        Route::get('/complaints', [ComplaintController::class, 'index'])->name('complaints.index');
+        Route::post('/complaints', [ComplaintController::class, 'store'])->name('complaints.store');
+        Route::post('/complaints/{complaint}/withdraw', [ComplaintController::class, 'withdraw'])->name('complaints.withdraw');
+    });
+
+    Route::middleware(EnsureManager::class)->group(function () {
+        Route::post('/complaints/{complaint}/respond', [ComplaintController::class, 'respond'])->name('complaints.respond');
     });
 
     // F2 Utility and bazar expenses (Prithu)

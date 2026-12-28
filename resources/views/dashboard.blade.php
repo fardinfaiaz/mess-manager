@@ -53,6 +53,9 @@
 
         {{-- F15 Shared item borrowing (Labonno) --}}
         <a class="btn" href="{{ route('items.index') }}">Shared items</a>
+
+        {{-- F17 Complaint registry (Fardin) --}}
+        <a class="btn" href="{{ route('complaints.index') }}">Complaints &amp; feedback</a>
     @else
         <p>You are not part of a mess yet.</p>
         <a class="btn" href="{{ route('messes.search') }}">Find a mess to join</a>
