@@ -33,6 +33,26 @@ If PHP reports a missing `zip` extension during `composer install`, enable `exte
 | F8 | Room leader role assignment and room roster manager | Fardin Faiaz | Implemented, manually tested |
 | F20 | Central notice board | Labonno Roy | Implemented, feature tests added |
 
+## Sprint 2 features
+| ID | Feature | Owner | Status |
+|----|---------|-------|--------|
+| F15 | Shared item borrowing log | Labonno Roy | Implemented, feature tests written |
+| F17 | Feedback and complaint registry | Fardin Faiaz | Implemented, feature tests written |
+| F19 | Room maintenance and repair requests | Fardin Faiaz | Implemented, feature tests written |
+| F18 | Move-out clearance and deposit settlement | Fardin Faiaz | Implemented, feature tests written |
+
+**Try F15:** as the manager, open **Shared items** and add an item. As a resident, borrow it with a return date, then return it.
+
+**Known limits of F15:** an item can be kept for at most 14 days, and there is no reminder message for late returns (they are only marked Overdue).
+
+**Try F17:** as a resident, open **Complaints & feedback** and submit one. As the manager, reply and change its status.
+
+**Try F19:** as a resident, report a problem in **Maintenance requests**. As the manager, open it and move it to In progress, then Resolved. The resident sees each step.
+
+**Try F18:** as a resident, open **Move-out & settlement** and request a move-out for today. As the manager, enter the deposit and dues, save the settlement, confirm the payment, then close the membership.
+
+**Known limits of F18:** the manager types in the deposit and dues, because deposit tracking (F3) and balance calculation (F4) are not connected yet.
+
 ## MVC structure
 - Routes: `routes/web.php`
 - Middleware: `app/Http/Middleware/EnsureManager.php` (manager-only pages)

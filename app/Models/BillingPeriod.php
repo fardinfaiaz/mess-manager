@@ -28,6 +28,15 @@ class BillingPeriod extends Model
         return $this->hasMany(Expense::class);
     }
 
+    // This month's period of a mess, created the first time it is needed
+    public static function currentFor(int $messId): self
+    {
+        return self::firstOrCreate(
+            ['mess_id' => $messId, 'month' => now()->month, 'year' => now()->year],
+            ['status' => 'open'],
+        );
+    }
+
     public function isClosed(): bool
     {
         return $this->status === 'closed';

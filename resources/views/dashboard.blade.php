@@ -44,20 +44,33 @@
 
         {{-- F10 Task tracking and duty exchange (Raziur) --}}
         <a class="btn" href="{{ route('duty-trades.index') }}">Duty exchanges</a>
- feature/f5-meals
-        {{-- F10 Task tracking and duty exchange (Raziur) --}}
-        <a class="btn" href="{{ route('duty-trades.index') }}">Duty exchanges</a>
 
         {{-- F5 Daily meal on/off and guest meals (Prithu) --}}
         <a class="btn" href="{{ route('meals.index') }}">Daily meals &amp; guests</a>
 
         {{-- F2 Utility and bazar expenses (Prithu) --}}
         <a class="btn" href="{{ route('expenses.index') }}">Utility &amp; bazar expenses</a>
- main
+
+        {{-- F15 Shared item borrowing (Labonno) --}}
+        <a class="btn" href="{{ route('items.index') }}">Shared items</a>
+
+        {{-- F17 Complaint registry (Fardin) --}}
+        <a class="btn" href="{{ route('complaints.index') }}">Complaints &amp; feedback</a>
+
+        {{-- F19 Maintenance requests (Fardin) --}}
+        <a class="btn" href="{{ route('maintenance.index') }}">Maintenance requests</a>
+
+        {{-- F18 Move-out clearance (Fardin) --}}
+        <a class="btn" href="{{ route('move-outs.index') }}">Move-out &amp; settlement</a>
     @else
         <p>You are not part of a mess yet.</p>
         <a class="btn" href="{{ route('messes.search') }}">Find a mess to join</a>
         <a class="btn" href="{{ route('messes.create') }}">Create a new mess</a>
+
+        {{-- F18: the final statement stays available after leaving a mess --}}
+        @if ($lastMoveOut)
+            <a class="btn" href="{{ route('move-outs.show', $lastMoveOut) }}">My final settlement ({{ $lastMoveOut->mess->name }})</a>
+        @endif
 
         @if ($requests->isNotEmpty())
             <h3>Your join requests</h3>

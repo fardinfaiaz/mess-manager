@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\MoveOutRequest;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
@@ -29,6 +30,7 @@ class DashboardController extends Controller
             'latestNotices'   => $latestNotices,
             'activeAlerts'    => $activeAlerts,
             'acknowledgedIds' => $acknowledgedIds,
+            'lastMoveOut'     => $membership ? null : MoveOutRequest::latestCompletedFor($user),
             'user'         => $user,
             'membership'   => $membership,
             'requests'     => $user->joinRequests()->with('mess')->latest()->take(5)->get(),

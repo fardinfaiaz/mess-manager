@@ -21,6 +21,12 @@
         th, td { text-align: left; padding: 8px; border-bottom: 1px solid #ddd; vertical-align: top; }
         .card { border: 1px solid #ddd; border-radius: 6px; padding: 14px; margin-top: 16px; }
         .btn-sm { width: auto; padding: 5px 12px; margin-top: 6px; font-size: 13px; }
+        .meta { font-size: 13px; color: #555; margin-top: 2px; }
+        .reply { background: #f4f6f8; border-left: 4px solid #1f3b57; border-radius: 4px; padding: 10px; margin-top: 10px; }
+        .badge { display: inline-block; padding: 2px 8px; margin-left: 6px; border-radius: 4px; font-size: 12px; font-weight: bold; background: #e8eef5; color: #1f3b57; }
+        .badge-resolved, .badge-completed { background: #e5f4e4; color: #1b5e20; }
+        .badge-dismissed, .badge-rejected, .badge-urgent { background: #fbebeb; color: #b00020; }
+        .badge-withdrawn, .badge-cancelled { background: #eee; color: #555; }
     </style>
 </head>
 <body>

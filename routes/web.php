@@ -15,6 +15,10 @@ use App\Http\Controllers\TaskTypeController;
 use App\Http\Middleware\EnsureActiveMembership;
 use App\Http\Middleware\EnsureManagerOrRoomLeader;
 use App\Http\Controllers\NoticeController;
+use App\Http\Controllers\SharedItemController;
+use App\Http\Controllers\MoveOutController;
+use App\Http\Controllers\RepairTicketController;
+use App\Http\Controllers\ComplaintController;
 
 Route::get('/', fn () => redirect()->route('dashboard'));
 
@@ -115,6 +119,55 @@ Route::middleware('auth')->group(function () {
         Route::post('/meals/guest/{guestMeal}/cancel', [MealController::class, 'cancelGuest'])->name('meals.guest.cancel');
     });
 
+
+    // F15 Shared item borrowing (Labonno)
+    Route::middleware(EnsureActiveMembership::class)->group(function () {
+        Route::get('/items', [SharedItemController::class, 'index'])->name('items.index');
+        Route::post('/items/{sharedItem}/borrow', [SharedItemController::class, 'borrow'])->name('items.borrow');
+        Route::post('/borrow-records/{borrowRecord}/return', [SharedItemController::class, 'returnItem'])->name('items.return');
+    });
+
+    Route::middleware(EnsureManager::class)->group(function () {
+        Route::post('/items', [SharedItemController::class, 'store'])->name('items.store');
+        Route::post('/items/{sharedItem}/condition', [SharedItemController::class, 'updateCondition'])->name('items.condition');
+    });
+
+    // F17 Complaint registry (Fardin)
+    Route::middleware(EnsureActiveMembership::class)->group(function () {
+        Route::get('/complaints', [ComplaintController::class, 'index'])->name('complaints.index');
+        Route::post('/complaints', [ComplaintController::class, 'store'])->name('complaints.store');
+        Route::post('/complaints/{complaint}/withdraw', [ComplaintController::class, 'withdraw'])->name('complaints.withdraw');
+    });
+
+    Route::middleware(EnsureManager::class)->group(function () {
+        Route::post('/complaints/{complaint}/respond', [ComplaintController::class, 'respond'])->name('complaints.respond');
+    });
+
+    // F19 Maintenance and repair requests (Fardin)
+    Route::middleware(EnsureActiveMembership::class)->group(function () {
+        Route::get('/maintenance', [RepairTicketController::class, 'index'])->name('maintenance.index');
+        Route::post('/maintenance', [RepairTicketController::class, 'store'])->name('maintenance.store');
+        Route::get('/maintenance/{repairTicket}', [RepairTicketController::class, 'show'])->name('maintenance.show');
+    });
+
+    Route::middleware(EnsureManager::class)->group(function () {
+        Route::post('/maintenance/{repairTicket}/status', [RepairTicketController::class, 'updateStatus'])->name('maintenance.status');
+    });
+
+    // F18 Move-out clearance (Fardin)
+    Route::middleware(EnsureActiveMembership::class)->group(function () {
+        Route::get('/move-outs', [MoveOutController::class, 'index'])->name('move-outs.index');
+        Route::post('/move-outs', [MoveOutController::class, 'store'])->name('move-outs.store');
+        Route::post('/move-outs/{moveOutRequest}/cancel', [MoveOutController::class, 'cancel'])->name('move-outs.cancel');
+    });
+
+    // No membership middleware: a resident can still open their statement after leaving
+    Route::get('/move-outs/{moveOutRequest}', [MoveOutController::class, 'show'])->name('move-outs.show');
+
+    Route::middleware(EnsureManager::class)->group(function () {
+        Route::post('/move-outs/{moveOutRequest}/settle', [MoveOutController::class, 'settle'])->name('move-outs.settle');
+        Route::post('/move-outs/{moveOutRequest}/complete', [MoveOutController::class, 'complete'])->name('move-outs.complete');
+    });
 
     // F2 Utility and bazar expenses (Prithu)
     Route::middleware(EnsureActiveMembership::class)->group(function () {
