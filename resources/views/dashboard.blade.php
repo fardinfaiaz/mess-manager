@@ -56,6 +56,9 @@
 
         {{-- F17 Complaint registry (Fardin) --}}
         <a class="btn" href="{{ route('complaints.index') }}">Complaints &amp; feedback</a>
+
+        {{-- F19 Maintenance requests (Fardin) --}}
+        <a class="btn" href="{{ route('maintenance.index') }}">Maintenance requests</a>
     @else
         <p>You are not part of a mess yet.</p>
         <a class="btn" href="{{ route('messes.search') }}">Find a mess to join</a>

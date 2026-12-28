@@ -16,6 +16,7 @@ use App\Http\Middleware\EnsureActiveMembership;
 use App\Http\Middleware\EnsureManagerOrRoomLeader;
 use App\Http\Controllers\NoticeController;
 use App\Http\Controllers\SharedItemController;
+use App\Http\Controllers\RepairTicketController;
 use App\Http\Controllers\ComplaintController;
 
 Route::get('/', fn () => redirect()->route('dashboard'));
@@ -139,6 +140,17 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware(EnsureManager::class)->group(function () {
         Route::post('/complaints/{complaint}/respond', [ComplaintController::class, 'respond'])->name('complaints.respond');
+    });
+
+    // F19 Maintenance and repair requests (Fardin)
+    Route::middleware(EnsureActiveMembership::class)->group(function () {
+        Route::get('/maintenance', [RepairTicketController::class, 'index'])->name('maintenance.index');
+        Route::post('/maintenance', [RepairTicketController::class, 'store'])->name('maintenance.store');
+        Route::get('/maintenance/{repairTicket}', [RepairTicketController::class, 'show'])->name('maintenance.show');
+    });
+
+    Route::middleware(EnsureManager::class)->group(function () {
+        Route::post('/maintenance/{repairTicket}/status', [RepairTicketController::class, 'updateStatus'])->name('maintenance.status');
     });
 
     // F2 Utility and bazar expenses (Prithu)
