@@ -105,8 +105,19 @@ class MoveOutController extends Controller
     {
         $this->ensureManages($request, $moveOutRequest);
 
-        if (! $moveOutRequest->complete()) {
-            return back()->with('error', $moveOutRequest->fresh()->completionProblem() ?? 'This request is already closed.');
+        // Other problems first, so the manager sees the most useful message
+        if ($problem = $moveOutRequest->completionProblem()) {
+            return back()->with('error', $moveOutRequest->isOpen() ? $problem : 'This request is already closed.');
+        }
+
+        $request->validate([
+            'payment_settled' => $moveOutRequest->needsPayment() ? ['accepted'] : ['nullable'],
+        ], [
+            'payment_settled.accepted' => 'Confirm that the payment is settled first.',
+        ]);
+
+        if (! $moveOutRequest->complete($request->boolean('payment_settled'))) {
+            return back()->with('error', 'This request has changed. Check it and try again.');
         }
 
         return redirect()->route('move-outs.show', $moveOutRequest)

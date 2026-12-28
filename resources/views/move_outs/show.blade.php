@@ -43,6 +43,9 @@
             </tr>
         </table>
         <p class="meta">Prepared by {{ $moveOut->settler->name }}, {{ $moveOut->settled_at->format('d M Y, H:i') }}</p>
+        @if ($moveOut->payment_settled_at)
+            <p class="meta">Payment settled {{ $moveOut->payment_settled_at->format('d M Y, H:i') }}</p>
+        @endif
         @if ($moveOut->settlement_note) <div class="reply">{{ $moveOut->settlement_note }}</div> @endif
     @elseif ($moveOut->status === 'requested')
         <p>The manager has not prepared the settlement yet.</p>
@@ -78,6 +81,13 @@
                 <p>This ends the membership and frees the seat. It cannot be undone.</p>
                 <form method="POST" action="{{ route('move-outs.complete', $moveOut) }}">
                     @csrf
+                    @if ($moveOut->needsPayment())
+                        <label for="payment_settled" style="margin:0 0 16px">
+                            <input type="checkbox" id="payment_settled" name="payment_settled" value="1" required>
+                            {{ $moveOut->final_amount > 0 ? 'I have paid the refund of' : 'The resident has paid the due amount of' }}
+                            {{ number_format(abs((float) $moveOut->final_amount), 2) }} Tk
+                        </label>
+                    @endif
                     <button type="submit" class="btn" style="background:#b00020;margin-top:0">Complete move-out</button>
                 </form>
             @endif

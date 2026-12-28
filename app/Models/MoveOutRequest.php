@@ -20,7 +20,7 @@ class MoveOutRequest extends Model
     protected $fillable = [
         'mess_id', 'membership_id', 'planned_date', 'reason', 'status',
         'deposit', 'reimbursement', 'dues', 'final_amount',
-        'settlement_note', 'settled_by', 'settled_at', 'completed_at',
+        'settlement_note', 'settled_by', 'settled_at', 'payment_settled_at', 'completed_at',
     ];
 
     protected $attributes = ['status' => 'requested'];
@@ -32,6 +32,7 @@ class MoveOutRequest extends Model
         'dues'          => 'decimal:2',
         'final_amount'  => 'decimal:2',
         'settled_at'    => 'datetime',
+        'payment_settled_at' => 'datetime',
         'completed_at'  => 'datetime',
     ];
 
@@ -129,17 +130,27 @@ class MoveOutRequest extends Model
         };
     }
 
-    // Close the membership. This frees the seat, because rooms only count active members (F8).
-    public function complete(): bool
+    // A refund or a debt must be paid before the membership is closed
+    public function needsPayment(): bool
     {
-        return $this->changeWhileOpen(function (self $request) {
-            if ($request->completionProblem() !== null) {
+        return (float) $this->final_amount !== 0.0;
+    }
+
+    // Close the membership. This frees the seat, because rooms only count active members (F8).
+    public function complete(bool $paymentSettled): bool
+    {
+        return $this->changeWhileOpen(function (self $request) use ($paymentSettled) {
+            if ($request->completionProblem() !== null || ($request->needsPayment() && ! $paymentSettled)) {
                 return false;
             }
 
             $request->membership->update(['status' => 'left', 'left_at' => now()->toDateString()]);
 
-            return $request->update(['status' => 'completed', 'completed_at' => now()]);
+            return $request->update([
+                'status'             => 'completed',
+                'payment_settled_at' => $request->needsPayment() ? now() : null,
+                'completed_at'       => now(),
+            ]);
         });
     }
 
@@ -161,8 +172,8 @@ class MoveOutRequest extends Model
     public function resultLabel(): string
     {
         return match (true) {
-            $this->final_amount > 0 => 'Refund to resident',
-            $this->final_amount < 0 => 'Resident still owes',
+            $this->final_amount > 0 => $this->payment_settled_at ? 'Refund paid' : 'Refund to resident',
+            $this->final_amount < 0 => $this->payment_settled_at ? 'Paid by resident' : 'Resident still owes',
             default                 => 'Nothing to pay',
         };
     }

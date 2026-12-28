@@ -64,9 +64,9 @@ class MoveOutTest extends TestCase
             ->post(route('move-outs.settle', $moveOut), compact('deposit', 'reimbursement', 'dues'));
     }
 
-    private function complete(MoveOutRequest $moveOut)
+    private function complete(MoveOutRequest $moveOut, array $form = ['payment_settled' => '1'])
     {
-        return $this->actingAs($this->manager->user)->post(route('move-outs.complete', $moveOut));
+        return $this->actingAs($this->manager->user)->post(route('move-outs.complete', $moveOut), $form);
     }
 
     public function test_resident_can_request_only_one_open_move_out(): void
@@ -123,6 +123,31 @@ class MoveOutTest extends TestCase
         $this->assertSame('completed', $moveOut->fresh()->status);
         $this->assertSame('left', $this->resident->fresh()->status);
         $this->assertTrue($this->room->hasFreeSeat());
+    }
+
+    public function test_a_refund_or_a_debt_must_be_paid_first(): void
+    {
+        $moveOut = $this->makeMoveOut();
+
+        foreach ([[5000, 0, 1200], [5000, 0, 37800]] as $amounts) {
+            $this->settle($moveOut, ...$amounts);
+            $this->complete($moveOut, [])->assertSessionHasErrors('payment_settled');
+        }
+        $this->assertSame('active', $this->resident->fresh()->status);
+
+        $this->complete($moveOut)->assertSessionHas('success');
+        $this->assertNotNull($moveOut->fresh()->payment_settled_at);
+        $this->actingAs($this->manager->user)->get(route('move-outs.show', $moveOut))
+            ->assertSee('Paid by resident')->assertDontSee('Resident still owes');
+    }
+
+    public function test_no_payment_is_needed_when_nothing_is_owed(): void
+    {
+        $moveOut = $this->makeMoveOut();
+        $this->settle($moveOut, 1200, 0, 1200);
+
+        $this->complete($moveOut, [])->assertSessionHas('success');
+        $this->assertNull($moveOut->fresh()->payment_settled_at);
     }
 
     public function test_resident_can_still_read_the_statement_after_leaving(): void

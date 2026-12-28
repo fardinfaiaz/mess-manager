@@ -49,7 +49,7 @@ If PHP reports a missing `zip` extension during `composer install`, enable `exte
 
 **Try F19:** as a resident, report a problem in **Maintenance requests**. As the manager, open it and move it to In progress, then Resolved. The resident sees each step.
 
-**Try F18:** as a resident, open **Move-out & settlement** and request a move-out for today. As the manager, enter the deposit and dues, save the settlement, then close the membership.
+**Try F18:** as a resident, open **Move-out & settlement** and request a move-out for today. As the manager, enter the deposit and dues, save the settlement, confirm the payment, then close the membership.
 
 **Known limits of F18:** the manager types in the deposit and dues, because deposit tracking (F3) and balance calculation (F4) are not connected yet.
 
