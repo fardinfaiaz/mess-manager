@@ -4,6 +4,9 @@
 
 @section('content')
     <h1>Daily Meals &amp; Guest Booking</h1>
+    <p><a class="btn btn-sm" style="display:inline-block;width:auto;" href="{{ route('dashboard') }}">&larr; Back to Dashboard</a></p>
+
+
 
     @if ($errors->any())
         <div class="flash flash-error">
