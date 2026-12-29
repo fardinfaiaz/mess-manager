@@ -17,9 +17,11 @@ use App\Http\Controllers\TaskTypeController;
 use App\Http\Middleware\EnsureActiveMembership;
 use App\Http\Middleware\EnsureManagerOrRoomLeader;
 use App\Http\Controllers\NoticeController;
+use App\Http\Controllers\HouseRuleController;
 use App\Http\Controllers\SharedItemController;
 use App\Http\Controllers\WarningController;
 use App\Http\Controllers\FacilityController;
+use App\Http\Controllers\ViolationController;
 use App\Http\Controllers\MoveOutController;
 use App\Http\Controllers\RepairTicketController;
 use App\Http\Controllers\ComplaintController;
@@ -146,6 +148,22 @@ Route::middleware('auth')->group(function () {
     Route::middleware(EnsureManager::class)->group(function () {
         Route::post('/items', [SharedItemController::class, 'store'])->name('items.store');
         Route::post('/items/{sharedItem}/condition', [SharedItemController::class, 'updateCondition'])->name('items.condition');
+    });
+
+    // F12 House rule violation and fine assessment (Raziur)
+    Route::middleware(EnsureActiveMembership::class)->group(function () {
+        Route::get('/violations', [ViolationController::class, 'index'])->name('violations.index');
+    });
+
+    Route::middleware(EnsureManager::class)->group(function () {
+        Route::get('/house-rules', [HouseRuleController::class, 'index'])->name('house-rules.index');
+        Route::post('/house-rules', [HouseRuleController::class, 'store'])->name('house-rules.store');
+        Route::put('/house-rules/{houseRule}', [HouseRuleController::class, 'update'])->name('house-rules.update');
+        Route::post('/house-rules/{houseRule}/toggle', [HouseRuleController::class, 'toggle'])->name('house-rules.toggle');
+
+        Route::post('/violations', [ViolationController::class, 'store'])->name('violations.store');
+        Route::post('/violations/{violation}/apply-fine', [ViolationController::class, 'applyFine'])->name('violations.apply-fine');
+        Route::post('/violations/{violation}/reverse', [ViolationController::class, 'reverse'])->name('violations.reverse');
     });
 
     // F17 Complaint registry (Fardin)

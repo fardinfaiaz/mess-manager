@@ -69,6 +69,12 @@
         {{-- F16 Facility slot booking (Labonno) --}}
         <a class="btn" href="{{ route('facilities.index') }}">Facility booking</a>
 
+        {{-- F12 House rule violation and fine assessment (Raziur) --}}
+        <a class="btn" href="{{ route('violations.index') }}">Violations &amp; fines</a>
+        @if ($membership->isManager())
+            <a class="btn" href="{{ route('house-rules.index') }}">House rules</a>
+        @endif
+
         {{-- F17 Complaint registry (Fardin) --}}
         <a class="btn" href="{{ route('complaints.index') }}">Complaints &amp; feedback</a>
 
