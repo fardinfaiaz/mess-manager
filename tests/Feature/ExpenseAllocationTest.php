@@ -697,11 +697,24 @@ class ExpenseAllocationTest extends TestCase
         $this->assertTrue(Schema::hasTable('expense_allocations'));
         $this->assertTrue(Schema::hasTable('expense_shares'));
 
-        $this->assertSame(0, Artisan::call('migrate:rollback', ['--step' => 2]));
+        $migrations = [
+            require database_path('migrations/2026_12_29_183000_create_expense_allocations_table.php'),
+            require database_path('migrations/2026_12_29_183100_create_expense_shares_table.php'),
+        ];
+
+        // Roll back only F6's migrations in reverse dependency order so newer
+        // feature migrations do not affect this test.
+        foreach (array_reverse($migrations) as $migration) {
+            $migration->down();
+        }
+
         $this->assertFalse(Schema::hasTable('expense_shares'));
         $this->assertFalse(Schema::hasTable('expense_allocations'));
 
-        $this->assertSame(0, Artisan::call('migrate'));
+        foreach ($migrations as $migration) {
+            $migration->up();
+        }
+
         $this->assertTrue(Schema::hasTable('expense_allocations'));
         $this->assertTrue(Schema::hasTable('expense_shares'));
     }

@@ -1030,16 +1030,26 @@ class DutyRotationTest extends TestCase
         $this->assertTrue(Schema::hasTable('duty_rotation_participants'));
         $this->assertTrue(Schema::hasColumns('task_assignments', ['duty_rotation_id', 'rotation_cycle_date']));
 
-        $exitRollback = Artisan::call('migrate:rollback', ['--step' => 3]);
-        $this->assertSame(0, $exitRollback);
+        $migrations = [
+            require database_path('migrations/2026_12_29_170000_create_duty_rotations_table.php'),
+            require database_path('migrations/2026_12_29_170100_create_duty_rotation_participants_table.php'),
+            require database_path('migrations/2026_12_29_170200_add_rotation_fields_to_task_assignments_table.php'),
+        ];
+
+        // Roll back only F11's migrations in reverse dependency order so newer
+        // feature migrations do not affect this test.
+        foreach (array_reverse($migrations) as $migration) {
+            $migration->down();
+        }
 
         $this->assertFalse(Schema::hasTable('duty_rotations'));
         $this->assertFalse(Schema::hasTable('duty_rotation_participants'));
         $this->assertFalse(Schema::hasColumn('task_assignments', 'duty_rotation_id'));
         $this->assertFalse(Schema::hasColumn('task_assignments', 'rotation_cycle_date'));
 
-        $exitMigrate = Artisan::call('migrate');
-        $this->assertSame(0, $exitMigrate);
+        foreach ($migrations as $migration) {
+            $migration->up();
+        }
 
         $this->assertTrue(Schema::hasTable('duty_rotations'));
         $this->assertTrue(Schema::hasTable('duty_rotation_participants'));
