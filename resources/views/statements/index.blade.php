@@ -136,6 +136,9 @@
                         @if ($st['fine_reversal_cents'] > 0)
                             <tr><td>Fine Reversal Credits (F12)</td><td class="num">{{ \App\Models\LedgerEntry::fromCents($st['fine_reversal_cents']) }}</td></tr>
                         @endif
+                        @if ($st['reimbursement_cents'] > 0)
+                            <tr><td>Out-of-Pocket Reimbursements (F2)</td><td class="num">{{ \App\Models\LedgerEntry::fromCents($st['reimbursement_cents']) }}</td></tr>
+                        @endif
                         <tr class="total-row"><td>Total Credits</td><td class="num">{{ \App\Models\LedgerEntry::fromCents($st['total_credits_cents']) }}</td></tr>
                     </tbody></table>
                     <p class="muted" style="margin: 8px 0 0;">Cumulative Deposit Fund Balance: <strong>{{ \App\Models\LedgerEntry::fromCents($st['cumulative_deposit_cents']) }} BDT</strong></p>
@@ -151,7 +154,8 @@
                         @php
                             $badgeClass = match ($entry->type) {
                                 \App\Models\LedgerEntry::TYPE_DEPOSIT,
-                                \App\Models\LedgerEntry::TYPE_FINE_REVERSAL => 'badge-deposit',
+                                \App\Models\LedgerEntry::TYPE_FINE_REVERSAL,
+                                \App\Models\LedgerEntry::TYPE_REIMBURSEMENT => 'badge-deposit',
                                 \App\Models\LedgerEntry::TYPE_DEDUCTION => 'badge-deduction',
                                 \App\Models\LedgerEntry::TYPE_PAYMENT => 'badge-payment',
                                 default => 'badge-fine',
@@ -253,6 +257,9 @@
             </div>
             @if ($messTotals['fine_reversal_cents'] > 0)
                 <p class="muted" style="margin: 8px 0 0;">Balances include <strong>{{ \App\Models\LedgerEntry::fromCents($messTotals['fine_reversal_cents']) }} BDT</strong> in Fine Reversal Credits (F12).</p>
+            @endif
+            @if ($messTotals['reimbursement_cents'] > 0)
+                <p class="muted" style="margin: 4px 0 0;">Balances include <strong>{{ \App\Models\LedgerEntry::fromCents($messTotals['reimbursement_cents']) }} BDT</strong> in Out-of-Pocket Reimbursements (F2).</p>
             @endif
         </div>
     @endif

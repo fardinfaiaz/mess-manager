@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class MoveOutRequest extends Model
 {
@@ -90,13 +91,28 @@ class MoveOutRequest extends Model
         return collect($this->generateChecklist())->sum('left') === 0;
     }
 
-    // Approved expenses the resident paid from their own pocket, shown to help the manager
+    // Approved expenses the resident paid from their own pocket that have not yet been reimbursed via F2/F4
     public function outOfPocketTotal(): float
     {
-        return (float) Expense::where('membership_id', $this->membership_id)
+        $query = Expense::where('membership_id', $this->membership_id)
             ->where('status', 'approved')
-            ->where('paid_out_of_pocket', true)
-            ->sum('amount');
+            ->where('paid_out_of_pocket', true);
+
+        if (Schema::hasTable('ledger_entries')) {
+            $reimbursedIds = LedgerEntry::where('reference_type', 'expense_reimbursement')
+                ->where('type', LedgerEntry::TYPE_REIMBURSEMENT)
+                ->where('membership_id', $this->membership_id)
+                ->pluck('reference_id')
+                ->filter()
+                ->map('intval')
+                ->all();
+
+            if ($reimbursedIds !== []) {
+                $query->whereNotIn('id', $reimbursedIds);
+            }
+        }
+
+        return (float) $query->sum('amount');
     }
 
     // Save the summary: deposit + reimbursement - dues. It may be corrected until completion.

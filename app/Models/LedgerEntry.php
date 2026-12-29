@@ -16,6 +16,7 @@ class LedgerEntry extends Model
     public const TYPE_PAYMENT = 'PAYMENT';
     public const TYPE_FINE = 'FINE';
     public const TYPE_FINE_REVERSAL = 'FINE_REVERSAL';
+    public const TYPE_REIMBURSEMENT = 'REIMBURSEMENT';
 
     public const DEPOSIT_TYPES = [
         self::TYPE_DEPOSIT   => 'Deposit',
@@ -28,6 +29,7 @@ class LedgerEntry extends Model
         self::TYPE_PAYMENT   => 'Bill Payment',
         self::TYPE_FINE          => 'Rule Violation Fine',
         self::TYPE_FINE_REVERSAL => 'Rule Violation Fine Reversal',
+        self::TYPE_REIMBURSEMENT => 'Out-of-Pocket Reimbursement',
     ];
 
     private const MAX_CENTS = 9999999999;
@@ -279,6 +281,88 @@ class LedgerEntry extends Model
             }
 
             return ['posted_shares' => $postedShares, 'posted_fines' =>$postedFines, 'error' => null, 'status' => 200];
+        });
+    }
+
+    public static function recordExpenseReimbursement(Membership $actor, int $expenseId): array
+    {
+        return DB::transaction(function () use ($actor, $expenseId) {
+            // Consistent lock order matching ExpenseAllocation::confirm() & ExpenseController:
+            // Membership -> Expense -> BillingPeriod -> LedgerEntry.
+            $freshActor = Membership::whereKey($actor->id)->lockForUpdate()->first();
+            if (! $freshActor || $freshActor->status !== 'active' || ! $freshActor->isManager()) {
+                return ['entry' => null, 'error' => 'Only the active mess manager can reimburse expenses.', 'status' => 403];
+            }
+
+            $messId = (int) $freshActor->mess_id;
+            $lockedExpense = Expense::whereKey($expenseId)->lockForUpdate()->first();
+            if (! $lockedExpense) {
+                return ['entry' => null, 'error' => 'Expense not found.', 'status' => 404];
+            }
+
+            $originalPeriod = BillingPeriod::whereKey($lockedExpense->billing_period_id)->lockForUpdate()->first();
+            if (! $originalPeriod || (int) $originalPeriod->mess_id !== $messId) {
+                return ['entry' => null, 'error' => 'Expense not found in your mess.', 'status' => 403];
+            }
+
+            if ($lockedExpense->status !== 'approved') {
+                return ['entry' => null, 'error' => 'Only approved expenses can be reimbursed.', 'status' => 422];
+            }
+
+            if (! $lockedExpense->paid_out_of_pocket) {
+                return ['entry' => null, 'error' => 'Only out-of-pocket expenses can be reimbursed.', 'status' => 422];
+            }
+
+            $amountCents = self::toCents($lockedExpense->amount, 'amount', 'Reimbursement amount');
+            if ($amountCents <= 0) {
+                return ['entry' => null, 'error' => 'Reimbursement amount must be greater than 0.00 BDT.', 'status' => 422];
+            }
+
+            $existing = self::where('reference_type', 'expense_reimbursement')
+                ->where('reference_id', $lockedExpense->id)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing) {
+                return ['entry' => null, 'error' => 'This expense has already been reimbursed.', 'status' => 422];
+            }
+
+            $targetPeriod = $originalPeriod;
+            if ($targetPeriod->isClosed()) {
+                $currentPeriod = BillingPeriod::where('mess_id', $messId)
+                    ->where('month', now()->month)
+                    ->where('year', now()->year)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $currentPeriod || $currentPeriod->isClosed()) {
+                    return ['entry' => null, 'error' => 'No open billing period is available to record this reimbursement credit.', 'status' => 422];
+                }
+
+                $targetPeriod = $currentPeriod;
+            }
+
+            $targetMember = Membership::whereKey($lockedExpense->membership_id)->lockForUpdate()->first();
+            if (! $targetMember || (int) $targetMember->mess_id !== $messId) {
+                return ['entry' => null, 'error' => 'Resident not found in your mess.', 'status' => 422];
+            }
+
+            $entry = new self();
+            $entry->mess_id = $messId;
+            $entry->membership_id = (int) $lockedExpense->membership_id;
+            $entry->billing_period_id = (int) $targetPeriod->id;
+            $entry->type = self::TYPE_REIMBURSEMENT;
+            $entry->amount = self::fromCents($amountCents);
+            $entry->entry_date = now()->toDateString();
+            $entry->note = mb_substr("Reimbursement for {$lockedExpense->category} expense #{$lockedExpense->id}", 0, 255);
+            $entry->recorded_by_membership_id = (int) $freshActor->id;
+            $entry->reference_type = 'expense_reimbursement';
+            $entry->reference_id = (int) $lockedExpense->id;
+            $entry->save();
+            $entry->setRelation('membership', $targetMember);
+            $entry->setRelation('billingPeriod', $targetPeriod);
+
+            return ['entry' => $entry, 'error' => null, 'status' => 200];
         });
     }
 }

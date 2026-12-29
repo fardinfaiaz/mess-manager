@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\BillingPeriod;
 use App\Models\Expense;
+use App\Models\LedgerEntry;
 use App\Models\Membership;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 class ExpenseController extends Controller
@@ -81,6 +83,17 @@ class ExpenseController extends Controller
             $approvedUtilityTotal = 0;
         }
 
+        $reimbursedExpenseIds = [];
+        if ($expenses->isNotEmpty() && Schema::hasTable('ledger_entries')) {
+            $reimbursedExpenseIds = LedgerEntry::where('mess_id', $membership->mess_id)
+                ->where('reference_type', 'expense_reimbursement')
+                ->where('type', LedgerEntry::TYPE_REIMBURSEMENT)
+                ->whereIn('reference_id', $expenses->pluck('id')->all())
+                ->pluck('reference_id')
+                ->map('intval')
+                ->all();
+        }
+
         return view('expenses.index', [
             'membership' => $membership,
             'periods' => $periods,
@@ -89,6 +102,7 @@ class ExpenseController extends Controller
             'categories' => Expense::CATEGORIES,
             'approvedBazarTotal' => $approvedBazarTotal,
             'approvedUtilityTotal' => $approvedUtilityTotal,
+            'reimbursedExpenseIds' => $reimbursedExpenseIds,
         ]);
     }
 
@@ -255,6 +269,30 @@ class ExpenseController extends Controller
         }
 
         return back()->with('success', 'Expense rejected.');
+    }
+
+    public function reimburse(Request $request, Expense $expense)
+    {
+        $membership = Membership::where('user_id', $request->user()->id)
+            ->where('status', 'active')
+            ->firstOrFail();
+
+        $result = LedgerEntry::recordExpenseReimbursement($membership, (int) $expense->id);
+
+        if ($result['error'] !== null) {
+            if (in_array($result['status'], [403, 404], true)) {
+                abort($result['status'], $result['error']);
+            }
+
+            return back()->with('error', $result['error']);
+        }
+
+        $entry = $result['entry'];
+
+        return back()->with(
+            'success',
+            "Recorded reimbursement credit of {$entry->amount} BDT for expense #{$expense->id} ({$entry->billingPeriod->label()})."
+        );
     }
 
     private function parseStrictDate(mixed $raw): ?Carbon

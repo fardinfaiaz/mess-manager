@@ -119,7 +119,7 @@
                             <td>
                                 {{ number_format($expense->amount, 2) }}
                                 @if ($expense->paid_out_of_pocket)
-                                    <br><small>(Out of pocket)</small>
+                                    <br><small>(Out of pocket{{ in_array($expense->id, $reimbursedExpenseIds ?? [], true) ? ' — Reimbursed' : '' }})</small>
                                 @endif
                             </td>
                             <td>
@@ -142,6 +142,13 @@
                                             <input type="text" name="rejection_reason" placeholder="Rejection reason" required>
                                             <button type="submit" class="btn btn-sm">Reject</button>
                                         </form>
+                                    @elseif ($expense->status === 'approved' && $expense->paid_out_of_pocket && ! in_array($expense->id, $reimbursedExpenseIds ?? [], true))
+                                        <form method="POST" action="{{ route('expenses.reimburse', $expense) }}" style="display:inline;">
+                                            @csrf
+                                            <button type="submit" class="btn btn-sm">Reimburse</button>
+                                        </form>
+                                    @elseif ($expense->paid_out_of_pocket && in_array($expense->id, $reimbursedExpenseIds ?? [], true))
+                                        Reimbursed
                                     @else
                                         -
                                     @endif
