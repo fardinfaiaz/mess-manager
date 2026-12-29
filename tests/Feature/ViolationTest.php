@@ -545,12 +545,24 @@ class ViolationTest extends TestCase
             $this->assertTrue(HouseRule::whereKey($fx['rule']->id)->exists());
         }
 
-        // Rollback and reapply both F12 migrations cleanly on SQLite :memory:.
-        $this->assertSame(0, Artisan::call('migrate:rollback', ['--step' => 2]));
+        $migrations = [
+            require database_path('migrations/2026_12_29_194500_create_house_rules_table.php'),
+            require database_path('migrations/2026_12_29_194600_create_violations_table.php'),
+        ];
+
+        // Roll back only F12's migrations in reverse dependency order so newer
+        // feature migrations do not affect this test.
+        foreach (array_reverse($migrations) as $migration) {
+            $migration->down();
+        }
+
         $this->assertFalse(Schema::hasTable('violations'));
         $this->assertFalse(Schema::hasTable('house_rules'));
 
-        $this->assertSame(0, Artisan::call('migrate'));
+        foreach ($migrations as $migration) {
+            $migration->up();
+        }
+
         $this->assertTrue(Schema::hasTable('house_rules'));
         $this->assertTrue(Schema::hasTable('violations'));
     }
