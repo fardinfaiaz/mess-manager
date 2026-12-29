@@ -42,4 +42,22 @@ class TaskType extends Model
     {
         return (bool) $this->is_active;
     }
+
+    /**
+     * Check case-insensitive name uniqueness within a mess using UTF-8 case
+     * folding in PHP so SQLite and MySQL behave identically.
+     */
+    public static function nameExistsInMess(int $messId, string $name, ?int $ignoreId = null): bool
+    {
+        $normalized = mb_strtolower(trim($name), 'UTF-8');
+
+        if ($normalized === '') {
+            return false;
+        }
+
+        return self::where('mess_id', $messId)
+            ->when($ignoreId !== null, fn (Builder $q) => $q->where('id', '!=', $ignoreId))
+            ->get(['name'])
+            ->contains(fn (self $type) => mb_strtolower(trim($type->name), 'UTF-8') === $normalized);
+    }
 }
