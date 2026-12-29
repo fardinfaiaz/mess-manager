@@ -17,6 +17,7 @@ use App\Http\Middleware\EnsureManagerOrRoomLeader;
 use App\Http\Controllers\NoticeController;
 use App\Http\Controllers\SharedItemController;
 use App\Http\Controllers\WarningController;
+use App\Http\Controllers\FacilityController;
 use App\Http\Controllers\MoveOutController;
 use App\Http\Controllers\RepairTicketController;
 use App\Http\Controllers\ComplaintController;
@@ -178,6 +179,19 @@ Route::middleware('auth')->group(function () {
         Route::post('/warnings', [WarningController::class, 'store'])->name('warnings.store');
         Route::get('/warnings/members/{membership}', [WarningController::class, 'show'])->name('warnings.show');
         Route::post('/warnings/{warning}/strike', [WarningController::class, 'toggleStrike'])->name('warnings.strike');
+    });
+
+    // F16 Facility slot booking (Labonno)
+    Route::middleware(EnsureActiveMembership::class)->group(function () {
+        Route::get('/facilities', [FacilityController::class, 'index'])->name('facilities.index');
+        Route::get('/facilities/{facility}', [FacilityController::class, 'show'])->name('facilities.show');
+        Route::post('/facilities/{facility}/book', [FacilityController::class, 'book'])->name('facilities.book');
+        Route::post('/slot-bookings/{slotBooking}/cancel', [FacilityController::class, 'cancel'])->name('bookings.cancel');
+    });
+
+    Route::middleware(EnsureManager::class)->group(function () {
+        Route::post('/facilities', [FacilityController::class, 'store'])->name('facilities.store');
+        Route::post('/facilities/{facility}/toggle', [FacilityController::class, 'toggle'])->name('facilities.toggle');
     });
 
     // F2 Utility and bazar expenses (Prithu)

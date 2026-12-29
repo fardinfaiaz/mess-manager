@@ -43,6 +43,11 @@ class Mess extends Model
         return $this->hasMany(SharedItem::class);
     }
 
+    public function facilities()
+    {
+        return $this->hasMany(Facility::class);
+    }
+
     // Total free seats across all rooms (business rule lives in the model)
     public function vacantSeats(): int
     {
