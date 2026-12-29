@@ -36,6 +36,8 @@
         <a class="btn" href="{{ route('task-types.index') }}">Manage task types</a>
     @endif
 
+    <a class="btn" href="{{ route('duty-rotations.index') }}">Recurring duty rotations</a>
+
     <form method="GET" action="{{ route('tasks.index') }}" class="f9-filter">
         <div class="f9-filter-field">
             <label for="status">Filter by status</label>
@@ -60,6 +62,9 @@
             <div class="card">
                 <p>
                     <strong>{{ $task->taskType->name }}</strong>
+                    @if ($task->isFromRotation())
+                        <span class="f9-badge f9-badge-in_progress">From rotation</span>
+                    @endif
                     &middot;
                     <span class="f9-badge f9-badge-{{ $task->status }}">{{ $task->statusLabel() }}</span>
                 </p>
@@ -194,6 +199,9 @@
                         <tr>
                             <td>
                                 <strong>{{ $task->taskType->name }}</strong>
+                                @if ($task->isFromRotation())
+                                    <span class="f9-badge f9-badge-in_progress">From rotation</span>
+                                @endif
                                 @if ($task->notes)
                                     <div class="f9-meta">{{ $task->notes }}</div>
                                 @endif
