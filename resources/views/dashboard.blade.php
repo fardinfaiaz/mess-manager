@@ -60,8 +60,18 @@
         {{-- F6 Expense splitting and allocation (Raziur) --}}
         <a class="btn" href="{{ route('expense-allocations.index') }}">Expense splitting &amp; shares</a>
 
+        {{-- F7 Dynamic meal rate (Prithu) --}}
+        <a class="btn" href="{{ route('meal-rate.index') }}">Dynamic meal rate</a>
+
+        {{-- F3 Deposit fund tracking (Prithu) --}}
+        <a class="btn" href="{{ route('deposits.index') }}">Deposit fund</a>
+
+        {{-- F4 Individual balance calculation (Prithu) --}}
+        <a class="btn" href="{{ route('statements.index') }}">Monthly statements</a>
+
         {{-- F15 Shared item borrowing (Labonno) --}}
         <a class="btn" href="{{ route('items.index') }}">Shared items</a>
+
 
         {{-- F13 Warnings and strikes (Labonno) --}}
         <a class="btn" href="{{ route('warnings.index') }}">Warnings and strikes</a>

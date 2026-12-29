@@ -25,6 +25,11 @@ use App\Http\Controllers\ViolationController;
 use App\Http\Controllers\MoveOutController;
 use App\Http\Controllers\RepairTicketController;
 use App\Http\Controllers\ComplaintController;
+use App\Http\Controllers\MealRateController;
+use App\Http\Controllers\DepositController;
+use App\Http\Controllers\StatementController;
+
+
 
 Route::get('/', fn () => redirect()->route('dashboard'));
 
@@ -245,6 +250,34 @@ Route::middleware('auth')->group(function () {
     Route::middleware(EnsureManager::class)->group(function () {
         Route::post('/expense-allocations/preview', [ExpenseAllocationController::class, 'preview'])->name('expense-allocations.preview');
         Route::post('/expense-allocations/confirm', [ExpenseAllocationController::class, 'confirm'])->name('expense-allocations.confirm');
+    });
+
+    // F7 Dynamic meal rate (Prithu)
+    Route::middleware(EnsureActiveMembership::class)->group(function () {
+        Route::get('/meal-rate', [MealRateController::class, 'index'])->name('meal-rate.index');
+    });
+
+    Route::middleware(EnsureManager::class)->group(function () {
+        Route::post('/meal-rate/recalculate', [MealRateController::class, 'recalculate'])->name('meal-rate.recalculate');
+    });
+
+    // F3 Deposit fund tracking (Prithu)
+    Route::middleware(EnsureActiveMembership::class)->group(function () {
+        Route::get('/deposits', [DepositController::class, 'index'])->name('deposits.index');
+    });
+
+    Route::middleware(EnsureManager::class)->group(function () {
+        Route::post('/deposits', [DepositController::class, 'store'])->name('deposits.store');
+    });
+
+    // F4 Individual balance calculation (Prithu)
+    Route::middleware(EnsureActiveMembership::class)->group(function () {
+        Route::get('/statements', [StatementController::class, 'index'])->name('statements.index');
+    });
+
+    Route::middleware(EnsureManager::class)->group(function () {
+        Route::post('/statements/payments', [StatementController::class, 'storePayment'])->name('statements.payments.store');
+        Route::post('/statements/post-charges', [StatementController::class, 'postCharges'])->name('statements.post-charges');
     });
 });
  
