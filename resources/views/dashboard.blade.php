@@ -60,6 +60,9 @@
         {{-- F13 Warnings and strikes (Labonno) --}}
         <a class="btn" href="{{ route('warnings.index') }}">Warnings and strikes</a>
 
+        {{-- F16 Facility slot booking (Labonno) --}}
+        <a class="btn" href="{{ route('facilities.index') }}">Facility booking</a>
+
         {{-- F17 Complaint registry (Fardin) --}}
         <a class="btn" href="{{ route('complaints.index') }}">Complaints &amp; feedback</a>
 

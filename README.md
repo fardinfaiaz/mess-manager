@@ -46,6 +46,15 @@ If PHP reports a missing `zip` extension during `composer install`, enable `exte
 |----|---------|-------|--------|
 | F13 | Warning and strike system | Labonno Roy | Implemented, feature tests written |
 
+## Sprint 4 features
+| ID | Feature | Owner | Status |
+|----|---------|-------|--------|
+| F16 | Facility time slot booking | Labonno Roy | Implemented, feature tests written |
+
+**Try F16:** as the manager, open **Facility booking** and add a laundry. As a resident, open its time slots, book one, then cancel it. Try to book the same slot from two accounts.
+
+**Known limits of F16:** slots can be booked at most 7 days ahead, and a facility must open and close on the same day. Closing a facility stops new bookings but keeps the existing ones.
+
 **Try F13:** as the manager, open **Warnings and strikes** and give a resident a warning. As the resident, see the strike count on the dashboard.
 
 **Known limits of F13:** reaching 3 strikes is only shown, with no automatic penalty. Warnings are not linked to rule violations (F12) yet.
