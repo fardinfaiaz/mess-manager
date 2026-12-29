@@ -21,6 +21,8 @@ use App\Http\Controllers\FacilityController;
 use App\Http\Controllers\MoveOutController;
 use App\Http\Controllers\RepairTicketController;
 use App\Http\Controllers\ComplaintController;
+use App\Http\Controllers\MealRateController;
+
 
 Route::get('/', fn () => redirect()->route('dashboard'));
 
@@ -204,5 +206,15 @@ Route::middleware('auth')->group(function () {
         Route::post('/expenses/{expense}/approve', [ExpenseController::class, 'approve'])->name('expenses.approve');
         Route::post('/expenses/{expense}/reject', [ExpenseController::class, 'reject'])->name('expenses.reject');
     });
+
+    // F7 Dynamic meal rate (Prithu)
+    Route::middleware(EnsureActiveMembership::class)->group(function () {
+        Route::get('/meal-rate', [MealRateController::class, 'index'])->name('meal-rate.index');
+    });
+
+    Route::middleware(EnsureManager::class)->group(function () {
+        Route::post('/meal-rate/recalculate', [MealRateController::class, 'recalculate'])->name('meal-rate.recalculate');
+    });
+   
 });
  

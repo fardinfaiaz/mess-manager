@@ -54,8 +54,13 @@
         {{-- F2 Utility and bazar expenses (Prithu) --}}
         <a class="btn" href="{{ route('expenses.index') }}">Utility &amp; bazar expenses</a>
 
+      
+        {{-- F7 Dynamic meal rate (Prithu) --}}
+        <a class="btn" href="{{ route('meal-rate.index') }}">Dynamic meal rate</a>
+
         {{-- F15 Shared item borrowing (Labonno) --}}
         <a class="btn" href="{{ route('items.index') }}">Shared items</a>
+
 
         {{-- F13 Warnings and strikes (Labonno) --}}
         <a class="btn" href="{{ route('warnings.index') }}">Warnings and strikes</a>
