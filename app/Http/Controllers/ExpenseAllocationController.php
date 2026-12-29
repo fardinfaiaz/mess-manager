@@ -9,6 +9,7 @@ use App\Models\Membership;
 use App\Models\Room;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ExpenseAllocationController extends Controller
 {
@@ -22,20 +23,28 @@ class ExpenseAllocationController extends Controller
     public function preview(Request $request)
     {
         $actor = $this->requireManagerMembership($request, ['mess', 'room']);
-        $data = $this->validateAllocationInput($request);
 
-        $expense = $this->findOwnMessExpenseOrFail($actor, (int) $data['expense_id']);
+        try {
+            $data = $this->validateAllocationInput($request);
 
-        $preview = ExpenseAllocation::preview(
-            (int) $actor->mess_id,
-            $expense,
-            $data['scope'],
-            $data['method'],
-            $request->boolean('include_manager'),
-            $data['room_ids'] ?? [],
-            $data['membership_ids'] ?? [],
-            $data['custom_amounts'] ?? []
-        );
+            $expense = $this->findOwnMessExpenseOrFail($actor, (int) $data['expense_id']);
+
+            $preview = ExpenseAllocation::preview(
+                (int) $actor->mess_id,
+                $expense,
+                $data['scope'],
+                $data['method'],
+                $request->boolean('include_manager'),
+                $data['room_ids'] ?? [],
+                $data['membership_ids'] ?? [],
+                $data['custom_amounts'] ?? []
+            );
+        } catch (ValidationException $e) {
+            return redirect()
+                ->route('expense-allocations.index')
+                ->withErrors($e->errors())
+                ->withInput();
+        }
 
         $previewInput = [
             'expense_id'      => (int) $data['expense_id'],

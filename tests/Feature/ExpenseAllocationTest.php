@@ -993,4 +993,27 @@ class ExpenseAllocationTest extends TestCase
             ->assertDontSee('33.34')
             ->assertDontSee('ELECTRICITY bill');
     }
+
+    public function test_invalid_preview_from_preview_url_redirects_to_index_instead_of_405(): void
+    {
+        $fx = $this->createMessFixture('A');
+        $expense = $this->createExpense($fx['period'], $fx['res1'], 'ELECTRICITY', '100.00');
+
+        // Simulate submitting an invalid preview while the browser URL is POST /expense-allocations/preview.
+        $response = $this->actingAs($fx['manager']->user)
+            ->withHeader('Referer', 'http://localhost/expense-allocations/preview')
+            ->post(route('expense-allocations.preview'), [
+                'expense_id'      => $expense->id,
+                'scope'           => 'all_residents',
+                'method'          => 'by_room_equal',
+                'include_manager' => '0',
+            ]);
+
+        $response->assertRedirect(route('expense-allocations.index'))
+            ->assertSessionHasErrors('method')
+            ->assertSessionHasInput('expense_id', $expense->id);
+
+        $this->assertSame(0, ExpenseAllocation::count());
+        $this->assertSame(0, ExpenseShare::count());
+    }
 }
