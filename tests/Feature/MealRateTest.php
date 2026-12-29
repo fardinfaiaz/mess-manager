@@ -292,7 +292,7 @@ class MealRateTest extends TestCase
 
         $this->assertSame(0, MealRateRecord::count());
 
-        // Invalid period IDs return 404.
+        // Invalid, zero, negative, and non-scalar period IDs return 404.
         $this->actingAs($fxA['manager']->user)
             ->get('/meal-rate?period_id=99999')
             ->assertNotFound();
@@ -300,6 +300,38 @@ class MealRateTest extends TestCase
         $this->actingAs($fxA['manager']->user)
             ->get('/meal-rate?period_id=abc')
             ->assertNotFound();
+
+        $this->actingAs($fxA['manager']->user)
+            ->get('/meal-rate?period_id=0')
+            ->assertNotFound();
+
+        $this->actingAs($fxA['manager']->user)
+            ->get('/meal-rate?period_id=-1')
+            ->assertNotFound();
+
+        $this->actingAs($fxA['manager']->user)
+            ->get('/meal-rate?period_id[]=99999')
+            ->assertNotFound();
+
+        $this->actingAs($fxA['manager']->user)
+            ->get('/meal-rate?period_id[]=')
+            ->assertNotFound();
+
+        // Valid explicit positive period ID still works, and cross-mess access remains 403.
+        $this->actingAs($fxA['manager']->user)
+            ->get(route('meal-rate.index', ['period_id' => $fxA['period']->id]))
+            ->assertOk()
+            ->assertSee('Dynamic Meal Rate');
+
+        $this->actingAs($fxA['manager']->user)
+            ->get(route('meal-rate.index', ['period_id' => $fxB['period']->id]))
+            ->assertForbidden();
+
+        // Missing or empty period_id still uses the default period.
+        $this->actingAs($fxA['manager']->user)
+            ->get('/meal-rate?period_id=')
+            ->assertOk()
+            ->assertSee('Dynamic Meal Rate');
 
         // User with no active mess gets 403.
         $outsider = User::factory()->create();
