@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -37,9 +38,10 @@ class TaskAssignment extends Model
     ];
 
     protected $casts = [
-        'due_date'     => 'date',
-        'completed_at' => 'datetime',
-        'verified_at'  => 'datetime',
+        'due_date'            => 'date',
+        'rotation_cycle_date' => 'date',
+        'completed_at'        => 'datetime',
+        'verified_at'         => 'datetime',
     ];
 
     public function mess()
@@ -65,6 +67,43 @@ class TaskAssignment extends Model
     public function verifiedBy()
     {
         return $this->belongsTo(Membership::class, 'verified_by_membership_id');
+    }
+
+    public function dutyRotation()
+    {
+        return $this->belongsTo(DutyRotation::class);
+    }
+
+    public function isFromRotation(): bool
+    {
+        return $this->duty_rotation_id !== null;
+    }
+
+    /**
+     * Explicit server-controlled factory for F11 recurring duty rotation tasks.
+     * Keeps duty_rotation_id and rotation_cycle_date excluded from $fillable
+     * so request mass assignment cannot spoof rotation provenance.
+     */
+    public static function createFromRotation(
+        DutyRotation $rotation,
+        Membership $assignee,
+        Membership $actor,
+        Carbon $cycleDate
+    ): self {
+        $assignment = new self([
+            'mess_id'                   => $rotation->mess_id,
+            'task_type_id'              => $rotation->task_type_id,
+            'membership_id'             => $assignee->id,
+            'assigned_by_membership_id' => $actor->id,
+            'due_date'                  => $cycleDate->toDateString(),
+            'notes'                     => $rotation->notes,
+        ]);
+
+        $assignment->duty_rotation_id = $rotation->id;
+        $assignment->rotation_cycle_date = $cycleDate->toDateString();
+        $assignment->save();
+
+        return $assignment;
     }
 
     public function scopeForMess(Builder $query, int $messId): Builder

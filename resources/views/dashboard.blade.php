@@ -45,6 +45,9 @@
         {{-- F10 Task tracking and duty exchange (Raziur) --}}
         <a class="btn" href="{{ route('duty-trades.index') }}">Duty exchanges</a>
 
+        {{-- F11 Recurring duty rotation (Raziur) --}}
+        <a class="btn" href="{{ route('duty-rotations.index') }}">Duty rotations</a>
+
         {{-- F5 Daily meal on/off and guest meals (Prithu) --}}
         <a class="btn" href="{{ route('meals.index') }}">Daily meals &amp; guests</a>
 

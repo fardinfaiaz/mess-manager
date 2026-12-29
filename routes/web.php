@@ -9,6 +9,7 @@ use App\Http\Middleware\EnsureManager;
 use App\Http\Controllers\RoomController;
 use App\Http\Controllers\JoinRequestController;
 use App\Http\Controllers\EmergencyAlertController;
+use App\Http\Controllers\DutyRotationController;
 use App\Http\Controllers\DutyTradeRequestController;
 use App\Http\Controllers\TaskAssignmentController;
 use App\Http\Controllers\TaskTypeController;
@@ -109,6 +110,18 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware(EnsureManagerOrRoomLeader::class)->group(function () {
         Route::post('/duty-trades/{dutyTradeRequest}/approve', [DutyTradeRequestController::class, 'approve'])->name('duty-trades.approve');
+    });
+
+    // F11 Recurring duty rotation (Raziur)
+    Route::middleware(EnsureActiveMembership::class)->group(function () {
+        Route::get('/duty-rotations', [DutyRotationController::class, 'index'])->name('duty-rotations.index');
+    });
+
+    Route::middleware(EnsureManagerOrRoomLeader::class)->group(function () {
+        Route::post('/duty-rotations', [DutyRotationController::class, 'store'])->name('duty-rotations.store');
+        Route::put('/duty-rotations/{dutyRotation}', [DutyRotationController::class, 'update'])->name('duty-rotations.update');
+        Route::post('/duty-rotations/{dutyRotation}/toggle', [DutyRotationController::class, 'toggle'])->name('duty-rotations.toggle');
+        Route::post('/duty-rotations/{dutyRotation}/generate', [DutyRotationController::class, 'generateNext'])->name('duty-rotations.generate');
     });
  
     // F5 Daily meal on/off and guest meals (Prithu)
