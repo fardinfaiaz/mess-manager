@@ -6,6 +6,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 class LedgerEntry extends Model
@@ -27,11 +28,8 @@ class LedgerEntry extends Model
         self::TYPE_FINE      => 'Rule Violation Fine',
     ];
 
-    // Maximum amount representable by decimal(10, 2) in integer paisa.
     private const MAX_CENTS = 9999999999;
 
-    // Financial and audit columns are intentionally guarded against mass assignment
-    // and written only inside transactional model methods.
     protected $fillable = [];
 
     protected $casts = [
@@ -39,45 +37,18 @@ class LedgerEntry extends Model
         'entry_date' => 'date',
     ];
 
-    public function mess()
-    {
-        return $this->belongsTo(Mess::class);
-    }
+    public function mess() { return $this->belongsTo(Mess::class); }
+    public function membership() { return $this->belongsTo(Membership::class); }
+    public function billingPeriod() { return $this->belongsTo(BillingPeriod::class); }
+    public function recordedBy() { return $this->belongsTo(Membership::class, 'recorded_by_membership_id'); }
 
-    public function membership()
-    {
-        return $this->belongsTo(Membership::class);
-    }
-
-    public function billingPeriod()
-    {
-        return $this->belongsTo(BillingPeriod::class);
-    }
-
-    public function recordedBy()
-    {
-        return $this->belongsTo(Membership::class, 'recorded_by_membership_id');
-    }
-
-    public function scopeForMess(Builder $query, int $messId): Builder
-    {
-        return $query->where('mess_id', $messId);
-    }
-
-    public function scopeForMembership(Builder $query, int $membershipId): Builder
-    {
-        return $query->where('membership_id', $membershipId);
-    }
-
-    public function scopeDepositFund(Builder $query): Builder
-    {
-        return $query->whereIn('type', [self::TYPE_DEPOSIT, self::TYPE_DEDUCTION]);
-    }
-
-    public function scopeChronological(Builder $query): Builder
-    {
-        return $query->orderBy('entry_date')->orderBy('id');
-    }
+    public function scopeForMess(Builder $query, int $messId): Builder { return $query->where('mess_id', $messId); }
+    public function scopeForMembership(Builder $query, int $membershipId): Builder { return $query->where('membership_id', $membershipId); }
+    public function scopeForBillingPeriod(Builder $query, int $billingPeriodId): Builder { return $query->where('billing_period_id', $billingPeriodId); }
+    public function scopeDepositFund(Builder $query): Builder { return $query->whereIn('type', [self::TYPE_DEPOSIT, self::TYPE_DEDUCTION]); }
+    public function scopePayments(Builder $query): Builder { return $query->where('type', self::TYPE_PAYMENT); }
+    public function scopeFines(Builder $query): Builder { return$query->where('type', self::TYPE_FINE); }
+    public function scopeChronological(Builder $query): Builder { return$query->orderBy('entry_date')->orderBy('id'); }
 
     public function typeLabel(): string
     {
@@ -89,221 +60,223 @@ class LedgerEntry extends Model
         return self::toCents($this->amount);
     }
 
-    /**
-     * Strictly parse a non-negative decimal string into integer paisa (no floats).
-     *
-     * @throws ValidationException
-     */
-    public static function toCents(mixed $raw, string $errorKey = 'amount', string $label = 'Amount'): int
+    public static function toCents(mixed $raw, string $errorKey = 'amount', string$label = 'Amount'): int
     {
-        if (is_bool($raw) || is_array($raw) || is_object($raw) || $raw === null) {
-            throw ValidationException::withMessages([
-                $errorKey => "{$label} must be a valid number with at most 2 decimal places.",
-            ]);
+        if (is_bool($raw) || is_array($raw) || is_object($raw) ||$raw === null) {
+            throw ValidationException::withMessages([$errorKey => "{$label} must be a valid number with at most 2 decimal places."]);
         }
-
-        $value = trim((string) $raw);
-
-        if ($value === '' || ! preg_match('/^\d+(?:\.(\d{1,2}))?$/', $value)) {
-            throw ValidationException::withMessages([
-                $errorKey => "{$label} must be a non-negative number with at most 2 decimal places.",
-            ]);
+        $value = trim((string)$raw);
+        if ($value === '' || ! preg_match('/^\d+(?:\.(\d{1,2}))?$/',$value)) {
+            throw ValidationException::withMessages([$errorKey => "{$label} must be a non-negative number with at most 2 decimal places."]);
         }
-
-        $parts = explode('.', $value, 2);
-        $whole = ltrim($parts[0], '0');
-        $whole = $whole === '' ? '0' : $whole;
+        $parts = explode('.', $value, 2);$whole = ltrim($parts[0], '0');$whole = $whole === '' ? '0' :$whole;
         $fraction = str_pad($parts[1] ?? '', 2, '0', STR_PAD_RIGHT);
-
         if (strlen($whole) > 8) {
-            throw ValidationException::withMessages([
-                $errorKey => "{$label} exceeds the maximum supported amount.",
-            ]);
+            throw ValidationException::withMessages([$errorKey => "{$label} exceeds the maximum supported amount."]);
         }
-
-        $cents = ((int) $whole * 100) + (int) $fraction;
-
+        $cents = ((int) $whole * 100) + (int)$fraction;
         if ($cents > self::MAX_CENTS) {
-            throw ValidationException::withMessages([
-                $errorKey => "{$label} exceeds the maximum supported amount.",
-            ]);
+            throw ValidationException::withMessages([$errorKey => "{$label} exceeds the maximum supported amount."]);
         }
-
         return $cents;
     }
 
-    /**
-     * Format signed integer paisa as an exact decimal string (e.g., -45050 -> "-450.50").
-     */
     public static function fromCents(int $cents): string
     {
-        $sign = $cents < 0 ? '-' : '';
+        $sign =$cents < 0 ? '-' : '';
         $abs = abs($cents);
-
-        return sprintf('%s%d.%02d', $sign, intdiv($abs, 100), $abs % 100);
+        return sprintf('%s%d.%02d', $sign, intdiv($abs, 100),$abs % 100);
     }
 
-    /**
-     * Exact deposit fund balance (DEPOSIT minus DEDUCTION) in integer paisa.
-     */
-    public static function depositBalanceCents(int $messId, int $membershipId, bool $lock = false): int
+    public static function depositBalanceCents(int $messId, int $membershipId, bool$lock = false): int
     {
-        $query = self::query()
-            ->forMess($messId)
-            ->forMembership($membershipId)
-            ->depositFund()
-            ->chronological();
-
-        if ($lock) {
-            $query->lockForUpdate();
-        }
-
-        $balance = 0;
-        foreach ($query->get(['type', 'amount']) as $entry) {
+        $query = self::query()->forMess($messId)->forMembership($membershipId)->depositFund()->chronological();
+        if ($lock) { $query->lockForUpdate(); }$balance = 0;
+        foreach ($query->get(['type', 'amount']) as$entry) {
             $cents = self::toCents($entry->amount);
-            $balance += $entry->type === self::TYPE_DEPOSIT ? $cents : -$cents;
+            $balance +=$entry->type === self::TYPE_DEPOSIT ? $cents : -$cents;
         }
-
         return $balance;
     }
 
-    /**
-     * Transactionally record a DEPOSIT or authorized DEDUCTION for an active resident.
-     *
-     * @return array{entry: ?self, error: ?string, status: int}
-     *
-     * @throws ValidationException
-     */
-    public static function recordDepositTransaction(
-        Membership $actor,
-        int $targetMembershipId,
-        string $type,
-        mixed $rawAmount,
-        string $entryDate,
-        ?string $note = null
-    ): array {
+    public static function recordDepositTransaction(Membership $actor, int $targetMembershipId, string$type, mixed $rawAmount, string$entryDate, ?string $note = null): array
+    {
         if (! array_key_exists($type, self::DEPOSIT_TYPES)) {
-            throw ValidationException::withMessages([
-                'type' => 'Choose Deposit or Authorized Deduction.',
-            ]);
+            throw ValidationException::withMessages(['type' => 'Choose Deposit or Authorized Deduction.']);
         }
-
         $amountCents = self::toCents($rawAmount, 'amount', 'Amount');
         if ($amountCents <= 0) {
-            throw ValidationException::withMessages([
-                'amount' => 'Amount must be greater than 0.00 BDT.',
-            ]);
+            throw ValidationException::withMessages(['amount' => 'Amount must be greater than 0.00 BDT.']);
         }
-
-        $date = Carbon::createFromFormat('!Y-m-d', $entryDate);
-        if (! $date || $date->toDateString() !== $entryDate) {
-            throw ValidationException::withMessages([
-                'entry_date' => 'Enter a valid date in YYYY-MM-DD format.',
-            ]);
+        $date = Carbon::createFromFormat('!Y-m-d',$entryDate);
+        if (! $date ||$date->toDateString() !== $entryDate) {
+            throw ValidationException::withMessages(['entry_date' => 'Enter a valid date in YYYY-MM-DD format.']);
+        }$trimmedNote = trim((string) ($note ?? ''));
+        if ($type === self::TYPE_DEDUCTION &&$trimmedNote === '') {
+            throw ValidationException::withMessages(['note' => 'Enter a reason for the authorized deduction.']);
         }
-
-        $trimmedNote = trim((string) ($note ?? ''));
-        if ($type === self::TYPE_DEDUCTION && $trimmedNote === '') {
-            throw ValidationException::withMessages([
-                'note' => 'Enter a reason for the authorized deduction.',
-            ]);
-        }
-
         if (mb_strlen($trimmedNote) > 255) {
-            throw ValidationException::withMessages([
-                'note' => 'Note cannot exceed 255 characters.',
-            ]);
+            throw ValidationException::withMessages(['note' => 'Note cannot exceed 255 characters.']);
         }
 
-        return DB::transaction(function () use ($actor, $targetMembershipId, $type, $amountCents, $date, $trimmedNote) {
-            // Lock actor and target memberships in ascending ID order to avoid deadlocks.
-            $idsToLock = collect([(int) $actor->id, $targetMembershipId])
-                ->unique()
-                ->sort()
-                ->values()
-                ->all();
+        return DB::transaction(function () use ($actor, $targetMembershipId,$type, $amountCents,$date, $trimmedNote) {$idsToLock = collect([(int) $actor->id,$targetMembershipId])->unique()->sort()->values()->all();
+            $locked = Membership::whereIn('id',$idsToLock)->with('user')->orderBy('id')->lockForUpdate()->get()->keyBy('id');
 
-            $locked = Membership::whereIn('id', $idsToLock)
-                ->with('user')
-                ->orderBy('id')
-                ->lockForUpdate()
-                ->get()
-                ->keyBy('id');
-
-            $freshActor = $locked->get((int) $actor->id);
-            if (! $freshActor || $freshActor->status !== 'active' || ! $freshActor->isManager()) {
-                return [
-                    'entry'  => null,
-                    'error'  => 'Only the active mess manager can record deposit transactions.',
-                    'status' => 403,
-                ];
+            $freshActor = $locked->get((int)$actor->id);
+            if (! $freshActor || $freshActor->status !== 'active' || !$freshActor->isManager()) {
+                return ['entry' => null, 'error' => 'Only the active mess manager can record deposit transactions.', 'status' => 403];
             }
-
-            $messId = (int) $freshActor->mess_id;
+            $messId = (int)$freshActor->mess_id;
             $target = $locked->get($targetMembershipId);
-
-            if (! $target || (int) $target->mess_id !== $messId) {
-                return [
-                    'entry'  => null,
-                    'error'  => 'Resident not found in your mess.',
-                    'status' => 404,
-                ];
+            if (! $target || (int) $target->mess_id !==$messId) {
+                return ['entry' => null, 'error' => 'Resident not found in your mess.', 'status' => 404];
             }
-
             if ($target->status !== 'active') {
-                throw ValidationException::withMessages([
-                    'membership_id' => 'Deposit transactions can only be recorded for active residents.',
-                ]);
+                throw ValidationException::withMessages(['membership_id' => 'Deposit transactions can only be recorded for active residents.']);
             }
 
-            $period = BillingPeriod::where('mess_id', $messId)
-                ->where('month', $date->month)
-                ->where('year', $date->year)
-                ->lockForUpdate()
-                ->first();
-
+            $period = BillingPeriod::where('mess_id',$messId)->where('month', $date->month)->where('year',$date->year)->lockForUpdate()->first();
             if (! $period) {
-                $period = BillingPeriod::firstOrCreate(
-                    ['mess_id' => $messId, 'month' => $date->month, 'year' => $date->year],
-                    ['status' => 'open']
-                );
+                $period = BillingPeriod::firstOrCreate(['mess_id' =>$messId, 'month' => $date->month, 'year' =>$date->year], ['status' => 'open']);
                 $period = BillingPeriod::whereKey($period->id)->lockForUpdate()->first();
             }
-
             if ($period->isClosed()) {
-                throw ValidationException::withMessages([
-                    'entry_date' => "Billing period {$period->label()} is closed. Deposit transactions cannot be recorded in a closed period.",
-                ]);
+                throw ValidationException::withMessages(['entry_date' => "Billing period {$period->label()} is closed. Deposit transactions cannot be recorded in a closed period."]);
             }
-
-            if ($type === self::TYPE_DEDUCTION) {
-                $currentBalanceCents = self::depositBalanceCents($messId, (int) $target->id, true);
-                if ($amountCents > $currentBalanceCents) {
+            if ($type === self::TYPE_DEDUCTION) {$currentBalanceCents = self::depositBalanceCents($messId, (int)$target->id, true);
+                if ($amountCents >$currentBalanceCents) {
                     $available = self::fromCents($currentBalanceCents);
-                    throw ValidationException::withMessages([
-                        'amount' => "Deduction exceeds {$target->user->name}'s current deposit balance of {$available} BDT.",
-                    ]);
+                    throw ValidationException::withMessages(['amount' => "Deduction exceeds {$target->user->name}'s current deposit balance of {$available} BDT."]);
                 }
             }
 
             $entry = new self();
-            $entry->mess_id = $messId;
-            $entry->membership_id = $target->id;
-            $entry->billing_period_id = $period->id;
-            $entry->type = $type;
-            $entry->amount = self::fromCents($amountCents);
-            $entry->entry_date = $date->toDateString();
-            $entry->note = $trimmedNote !== '' ? $trimmedNote : null;
-            $entry->recorded_by_membership_id = $freshActor->id;
+            $entry->mess_id =$messId;
+            $entry->membership_id =$target->id;
+            $entry->billing_period_id =$period->id;
+            $entry->type =$type;
+            $entry->amount = self::fromCents($amountCents);$entry->entry_date = $date->toDateString();$entry->note = $trimmedNote !== '' ?$trimmedNote : null;
+            $entry->recorded_by_membership_id =$freshActor->id;
             $entry->save();
+            $entry->setRelation('membership',$target);
 
-            $entry->setRelation('membership', $target);
+            return ['entry' => $entry, 'error' => null, 'status' => 200];
+        });
+    }
 
-            return [
-                'entry'  => $entry,
-                'error'  => null,
-                'status' => 200,
-            ];
+    public static function recordPayment(Membership $actor, int $targetMembershipId, int$billingPeriodId, mixed $rawAmount, string$entryDate, ?string $note = null): array
+    {
+        $amountCents = self::toCents($rawAmount, 'amount', 'Payment amount');
+        if ($amountCents <= 0) {
+            throw ValidationException::withMessages(['amount' => 'Payment amount must be greater than 0.00 BDT.']);
+        }
+        $date = Carbon::createFromFormat('!Y-m-d',$entryDate);
+        if (! $date ||$date->toDateString() !== $entryDate) {
+            throw ValidationException::withMessages(['entry_date' => 'Enter a valid date in YYYY-MM-DD format.']);
+        }$trimmedNote = trim((string) ($note ?? ''));
+        if (mb_strlen($trimmedNote) > 255) {
+            throw ValidationException::withMessages(['note' => 'Note cannot exceed 255 characters.']);
+        }
+
+        return DB::transaction(function () use ($actor, $targetMembershipId,$billingPeriodId, $amountCents,$date, $trimmedNote) {$idsToLock = collect([(int) $actor->id,$targetMembershipId])->unique()->sort()->values()->all();
+            $locked = Membership::whereIn('id',$idsToLock)->with('user')->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+
+            $freshActor = $locked->get((int)$actor->id);
+            if (! $freshActor || $freshActor->status !== 'active' || !$freshActor->isManager()) {
+                return ['entry' => null, 'error' => 'Only the active mess manager can record bill payments.', 'status' => 403];
+            }
+            $messId = (int)$freshActor->mess_id;
+            $target = $locked->get($targetMembershipId);
+            if (! $target || (int) $target->mess_id !==$messId) {
+                return ['entry' => null, 'error' => 'Resident not found in your mess.', 'status' => 404];
+            }
+            $period = BillingPeriod::whereKey($billingPeriodId)->lockForUpdate()->first();
+            if (! $period || (int) $period->mess_id !==$messId) {
+                return ['entry' => null, 'error' => 'Billing period not found in your mess.', 'status' => 404];
+            }
+            if ($period->isClosed()) {
+                throw ValidationException::withMessages(['billing_period_id' => "Billing period {$period->label()} is closed. Payments cannot be recorded for a closed period."]);
+            }
+
+            $entry = new self();
+            $entry->mess_id =$messId;
+            $entry->membership_id =$target->id;
+            $entry->billing_period_id =$period->id;
+            $entry->type = self::TYPE_PAYMENT;
+            $entry->amount = self::fromCents($amountCents);$entry->entry_date = $date->toDateString();$entry->note = $trimmedNote !== '' ?$trimmedNote : null;
+            $entry->recorded_by_membership_id =$freshActor->id;
+            $entry->save();
+            $entry->setRelation('membership',$target);
+            $entry->setRelation('billingPeriod',$period);
+
+            return ['entry' => $entry, 'error' => null, 'status' => 200];
+        });
+    }
+
+    public static function postPendingCharges(Membership $actor, int$billingPeriodId): array
+    {
+        return DB::transaction(function () use ($actor,$billingPeriodId) {
+            $freshActor = Membership::whereKey($actor->id)->lockForUpdate()->first();
+            if (! $freshActor || $freshActor->status !== 'active' || !$freshActor->isManager()) {
+                return ['posted_shares' => 0, 'posted_fines' => 0, 'error' => 'Only the active mess manager can post pending charges.', 'status' => 403];
+            }
+            $messId = (int)$freshActor->mess_id;
+            $period = BillingPeriod::whereKey($billingPeriodId)->lockForUpdate()->first();
+            if (! $period || (int) $period->mess_id !==$messId) {
+                return ['posted_shares' => 0, 'posted_fines' => 0, 'error' => 'Billing period not found in your mess.', 'status' => 404];
+            }
+            if ($period->isClosed()) {
+                throw ValidationException::withMessages(['billing_period_id' => "Billing period {$period->label()} is closed."]);
+            }
+
+            $postedShares = 0;
+            $postedFines = 0;
+
+            if (Schema::hasTable('expense_shares')) {
+                $messMemberIds = Membership::where('mess_id',$messId)->pluck('id')->all();
+                if ($messMemberIds !== []) {$postedShares = DB::table('expense_shares')
+                        ->where('billing_period_id', $period->id)
+                        ->whereIn('membership_id', $messMemberIds)
+                        ->where('posted', false)
+                        ->update(['posted' => true, 'updated_at' => now()]);
+                }
+            }
+
+            if (Schema::hasTable('violations')) {
+                $start = Carbon::create((int)$period->year, (int) $period->month, 1)->startOfDay()->toDateString();$monthEnd = Carbon::create((int) $period->year, (int)$period->month, 1)->endOfMonth()->toDateString();
+
+                $pendingFines = DB::table('violations')
+                    ->where('mess_id', $messId)
+                    ->where('status', 'fine_applied')
+                    ->where('fine_posted', false)
+                    ->whereDate('date', '>=', $start)
+                    ->whereDate('date', '<=', $monthEnd)
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get();
+
+                foreach ($pendingFines as$fine) {
+                    $fineCents = self::toCents($fine->fine_amount);
+                    if ($fineCents <= 0) { continue; }
+                    if (! self::where('reference_type', 'violation')->where('reference_id', $fine->id)->exists()) {
+                        $noteBase = 'Rule violation fine #' . $fine->id;
+                        $detail = trim((string) ($fine->note ?? ''));
+                        $entry = new self();
+                        $entry->mess_id =$messId;
+                        $entry->membership_id = (int)$fine->membership_id;
+                        $entry->billing_period_id =$period->id;
+                        $entry->type = self::TYPE_FINE;
+                        $entry->amount = self::fromCents($fineCents);$entry->entry_date = Carbon::parse($fine->date)->toDateString();$entry->note = mb_substr($detail !== '' ? $noteBase . ': ' . $detail : $noteBase, 0, 255);
+                        $entry->recorded_by_membership_id =$freshActor->id;
+                        $entry->reference_type = 'violation';
+                        $entry->reference_id = (int)$fine->id;
+                        $entry->save();$postedFines++;
+                    }
+                    DB::table('violations')->where('id', $fine->id)->update(['fine_posted' => true, 'updated_at' => now()]);
+                }
+            }
+
+            return ['posted_shares' => $postedShares, 'posted_fines' =>$postedFines, 'error' => null, 'status' => 200];
         });
     }
 }

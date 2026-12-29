@@ -61,6 +61,9 @@
         {{-- F3 Deposit fund tracking (Prithu) --}}
         <a class="btn" href="{{ route('deposits.index') }}">Deposit fund</a>
 
+        {{-- F4 Individual balance calculation (Prithu) --}}
+        <a class="btn" href="{{ route('statements.index') }}">Monthly statements</a>
+
 
 
         {{-- F15 Shared item borrowing (Labonno) --}}
