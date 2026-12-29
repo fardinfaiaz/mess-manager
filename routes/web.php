@@ -22,6 +22,8 @@ use App\Http\Controllers\MoveOutController;
 use App\Http\Controllers\RepairTicketController;
 use App\Http\Controllers\ComplaintController;
 use App\Http\Controllers\MealRateController;
+use App\Http\Controllers\DepositController;
+
 
 
 Route::get('/', fn () => redirect()->route('dashboard'));
@@ -215,6 +217,17 @@ Route::middleware('auth')->group(function () {
     Route::middleware(EnsureManager::class)->group(function () {
         Route::post('/meal-rate/recalculate', [MealRateController::class, 'recalculate'])->name('meal-rate.recalculate');
     });
-   
+    
+    // F3 Deposit fund tracking (Prithu)
+    Route::middleware(EnsureActiveMembership::class)->group(function () {
+        Route::get('/deposits', [DepositController::class, 'index'])->name('deposits.index');
+    });
+
+Route::middleware(EnsureManager::class)->group(function () {
+    Route::post('/deposits', [DepositController::class, 'store'])->name('deposits.store');
+    });
+
+    
+    
 });
  

@@ -58,6 +58,11 @@
         {{-- F7 Dynamic meal rate (Prithu) --}}
         <a class="btn" href="{{ route('meal-rate.index') }}">Dynamic meal rate</a>
 
+        {{-- F3 Deposit fund tracking (Prithu) --}}
+        <a class="btn" href="{{ route('deposits.index') }}">Deposit fund</a>
+
+
+
         {{-- F15 Shared item borrowing (Labonno) --}}
         <a class="btn" href="{{ route('items.index') }}">Shared items</a>
 
