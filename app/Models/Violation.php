@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -441,6 +442,74 @@ class Violation extends Model
                     'error'  => 'This violation has already been reversed.',
                     'status' => 422,
                 ];
+            }
+
+            if ($locked->fine_posted && Schema::hasTable('ledger_entries')) {
+                $originalFine = LedgerEntry::where('reference_type', 'violation')
+                    ->where('reference_id', $locked->id)
+                    ->where('type', LedgerEntry::TYPE_FINE)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (
+                    ! $originalFine
+                    || (int) $originalFine->mess_id !== (int) $locked->mess_id
+                    || (int) $originalFine->membership_id !== (int) $locked->membership_id
+                ) {
+                    return [
+                        'ok'     => false,
+                        'error'  => 'Original fine ledger entry could not be found for reversal.',
+                        'status' => 422,
+                    ];
+                }
+
+                $existingReversal = LedgerEntry::where('reference_type', 'violation_reversal')
+                    ->where('reference_id', $locked->id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($existingReversal) {
+                    return [
+                        'ok'     => false,
+                        'error'  => 'A reversal credit already exists for this fine.',
+                        'status' => 422,
+                    ];
+                }
+
+                $targetPeriod = BillingPeriod::whereKey($originalFine->billing_period_id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $targetPeriod || $targetPeriod->isClosed()) {
+                    $currentPeriod = BillingPeriod::where('mess_id', $locked->mess_id)
+                        ->where('month', now()->month)
+                        ->where('year', now()->year)
+                        ->lockForUpdate()
+                        ->first();
+
+                    if (! $currentPeriod || $currentPeriod->isClosed()) {
+                        return [
+                            'ok'     => false,
+                            'error'  => 'No open billing period is available to record the fine reversal credit.',
+                            'status' => 422,
+                        ];
+                    }
+
+                    $targetPeriod = $currentPeriod;
+                }
+
+                $reversal = new LedgerEntry();
+                $reversal->mess_id = (int) $locked->mess_id;
+                $reversal->membership_id = (int) $locked->membership_id;
+                $reversal->billing_period_id = (int) $targetPeriod->id;
+                $reversal->type = LedgerEntry::TYPE_FINE_REVERSAL;
+                $reversal->amount = $originalFine->amount;
+                $reversal->entry_date = now()->toDateString();
+                $reversal->note = mb_substr("Reversal of fine #{$locked->id}: {$trimmedReason}", 0, 255);
+                $reversal->recorded_by_membership_id = (int) $freshActor->id;
+                $reversal->reference_type = 'violation_reversal';
+                $reversal->reference_id = (int) $locked->id;
+                $reversal->save();
             }
 
             $locked->status = self::STATUS_REVERSED;

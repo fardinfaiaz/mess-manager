@@ -15,6 +15,7 @@ class LedgerEntry extends Model
     public const TYPE_DEDUCTION = 'DEDUCTION';
     public const TYPE_PAYMENT = 'PAYMENT';
     public const TYPE_FINE = 'FINE';
+    public const TYPE_FINE_REVERSAL = 'FINE_REVERSAL';
 
     public const DEPOSIT_TYPES = [
         self::TYPE_DEPOSIT   => 'Deposit',
@@ -25,7 +26,8 @@ class LedgerEntry extends Model
         self::TYPE_DEPOSIT   => 'Deposit',
         self::TYPE_DEDUCTION => 'Authorized Deduction',
         self::TYPE_PAYMENT   => 'Bill Payment',
-        self::TYPE_FINE      => 'Rule Violation Fine',
+        self::TYPE_FINE          => 'Rule Violation Fine',
+        self::TYPE_FINE_REVERSAL => 'Rule Violation Fine Reversal',
     ];
 
     private const MAX_CENTS = 9999999999;

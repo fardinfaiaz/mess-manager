@@ -42,11 +42,12 @@ class StatementController extends Controller
         foreach ($periodEntries as $entry) {
             $mId = (int) $entry->membership_id;
             $cents = $entry->amountCents();
-            $ledgerByMember[$mId] ??= ['deposit_cents' => 0, 'deduction_cents' => 0, 'payment_cents' => 0, 'posted_fine_cents' => 0, 'entries' => []];
+            $ledgerByMember[$mId] ??= ['deposit_cents' => 0, 'deduction_cents' => 0, 'payment_cents' => 0, 'posted_fine_cents' => 0, 'fine_reversal_cents' => 0, 'entries' => []];
             $ledgerByMember[$mId]['entries'][] = $entry;
             if ($entry->type === LedgerEntry::TYPE_DEPOSIT) { $ledgerByMember[$mId]['deposit_cents'] += $cents; }
             elseif ($entry->type === LedgerEntry::TYPE_DEDUCTION) { $ledgerByMember[$mId]['deduction_cents'] += $cents; }
             elseif ($entry->type === LedgerEntry::TYPE_PAYMENT) { $ledgerByMember[$mId]['payment_cents'] += $cents; }
+            elseif ($entry->type === LedgerEntry::TYPE_FINE_REVERSAL) { $ledgerByMember[$mId]['fine_reversal_cents'] += $cents; }
             elseif ($entry->type === LedgerEntry::TYPE_FINE) {
                 $ledgerByMember[$mId]['posted_fine_cents'] += $cents;
                 if ($entry->reference_type === 'violation' && $entry->reference_id !== null) {
@@ -132,12 +133,12 @@ class StatementController extends Controller
         $mealRateCents = LedgerEntry::toCents(number_format(max(0.0, $mealRate), 2, '.', ''));
 
         $statements = [];
-        $messTotals = ['meal_charge_cents' => 0, 'allocated_cents' => 0, 'fine_cents' => 0, 'charges_cents' => 0, 'net_deposit_cents' => 0, 'payment_cents' => 0, 'credits_cents' => 0, 'net_balance_cents' => 0];
+        $messTotals = ['meal_charge_cents' => 0, 'allocated_cents' => 0, 'fine_cents' => 0, 'charges_cents' => 0, 'net_deposit_cents' => 0, 'payment_cents' => 0, 'fine_reversal_cents' => 0, 'credits_cents' => 0, 'net_balance_cents' => 0];
 
         foreach ($members as $m) {
             $mId = (int) $m->id;
             $mb = $mealBreakdown[$mId];
-            $lb = $ledgerByMember[$mId] ?? ['deposit_cents' => 0, 'deduction_cents' => 0, 'payment_cents' => 0, 'posted_fine_cents' => 0, 'entries' => []];
+            $lb = $ledgerByMember[$mId] ?? ['deposit_cents' => 0, 'deduction_cents' => 0, 'payment_cents' => 0, 'posted_fine_cents' => 0, 'fine_reversal_cents' => 0, 'entries' => []];
             $sb = $sharesByMember[$mId] ?? ['total_cents' => 0, 'rows' => []];
             $fb = $pendingFinesByMember[$mId] ?? ['total_cents' => 0, 'rows' => []];
 
@@ -147,13 +148,14 @@ class StatementController extends Controller
             $totalChargesCents = $mealChargeCents + $allocatedCents + $fineCents;
             $netDepositCents = $lb['deposit_cents'] - $lb['deduction_cents'];
             $paymentCents = $lb['payment_cents'];
-            $totalCreditsCents = $netDepositCents + $paymentCents;
+            $fineReversalCents = $lb['fine_reversal_cents'];
+            $totalCreditsCents = $netDepositCents + $paymentCents + $fineReversalCents;
             $netBalanceCents = $totalCreditsCents - $totalChargesCents;
 
             $statements[$mId] = [
                 'member' => $m, 'resident_meals' => $mb['resident_meals'], 'off_count' => $mb['off_count'], 'guest_meals' => $mb['guest_meals'], 'total_units' => $mb['total_units'],
                 'meal_charge_cents' => $mealChargeCents, 'allocated_cents' => $allocatedCents, 'posted_fine_cents' => $lb['posted_fine_cents'], 'pending_fine_cents' => $fb['total_cents'], 'fine_cents' => $fineCents, 'total_charges_cents' => $totalChargesCents,
-                'deposit_cents' => $lb['deposit_cents'], 'deduction_cents' => $lb['deduction_cents'], 'net_deposit_cents' => $netDepositCents, 'payment_cents' => $paymentCents, 'total_credits_cents' => $totalCreditsCents, 'net_balance_cents' => $netBalanceCents,
+                'deposit_cents' => $lb['deposit_cents'], 'deduction_cents' => $lb['deduction_cents'], 'net_deposit_cents' => $netDepositCents, 'payment_cents' => $paymentCents, 'fine_reversal_cents' => $fineReversalCents, 'total_credits_cents' => $totalCreditsCents, 'net_balance_cents' => $netBalanceCents,
                 'cumulative_deposit_cents' => $cumulativeDeposits[$mId] ?? 0, 'share_rows' => $sb['rows'], 'pending_fine_rows' => $fb['rows'], 'ledger_entries' => $lb['entries'],
                 'status' => $netBalanceCents > 0 ? 'surplus' : ($netBalanceCents < 0 ? 'due' : 'settled'),
             ];
@@ -164,6 +166,7 @@ class StatementController extends Controller
             $messTotals['charges_cents'] += $totalChargesCents;
             $messTotals['net_deposit_cents'] += $netDepositCents;
             $messTotals['payment_cents'] += $paymentCents;
+            $messTotals['fine_reversal_cents'] += $fineReversalCents;
             $messTotals['credits_cents'] += $totalCreditsCents;
             $messTotals['net_balance_cents'] += $netBalanceCents;
         }
