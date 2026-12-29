@@ -57,6 +57,9 @@
         {{-- F2 Utility and bazar expenses (Prithu) --}}
         <a class="btn" href="{{ route('expenses.index') }}">Utility &amp; bazar expenses</a>
 
+        {{-- F6 Expense splitting and allocation (Raziur) --}}
+        <a class="btn" href="{{ route('expense-allocations.index') }}">Expense splitting &amp; shares</a>
+
         {{-- F15 Shared item borrowing (Labonno) --}}
         <a class="btn" href="{{ route('items.index') }}">Shared items</a>
 

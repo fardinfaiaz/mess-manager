@@ -1,5 +1,6 @@
 <?php
 use App\Http\Controllers\MealController;
+use App\Http\Controllers\ExpenseAllocationController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
@@ -216,6 +217,16 @@ Route::middleware('auth')->group(function () {
     Route::middleware(EnsureManager::class)->group(function () {
         Route::post('/expenses/{expense}/approve', [ExpenseController::class, 'approve'])->name('expenses.approve');
         Route::post('/expenses/{expense}/reject', [ExpenseController::class, 'reject'])->name('expenses.reject');
+    });
+
+    // F6 Expense splitting and allocation (Raziur)
+    Route::middleware(EnsureActiveMembership::class)->group(function () {
+        Route::get('/expense-allocations', [ExpenseAllocationController::class, 'index'])->name('expense-allocations.index');
+    });
+
+    Route::middleware(EnsureManager::class)->group(function () {
+        Route::post('/expense-allocations/preview', [ExpenseAllocationController::class, 'preview'])->name('expense-allocations.preview');
+        Route::post('/expense-allocations/confirm', [ExpenseAllocationController::class, 'confirm'])->name('expense-allocations.confirm');
     });
 });
  

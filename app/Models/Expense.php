@@ -45,6 +45,20 @@ class Expense extends Model
         return $this->belongsTo(Membership::class);
     }
 
+    public function allocation()
+    {
+        return $this->hasOne(ExpenseAllocation::class);
+    }
+
+    public function isAllocatable(): bool
+    {
+        return $this->status === 'approved'
+            && ! $this->isBazar()
+            && $this->billingPeriod !== null
+            && ! $this->billingPeriod->isClosed()
+            && $this->allocation === null;
+    }
+
     public function isBazar(): bool
     {
         return $this->category === 'BAZAR';
