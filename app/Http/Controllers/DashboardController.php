@@ -27,6 +27,8 @@ class DashboardController extends Controller
             : collect();
 
         return view('dashboard', [
+            // F13: a resident's own strikes (managers use the warnings page)
+            'strikeCount'     => $membership && ! $membership->isManager() ? $membership->strikeCount() : null,
             'latestNotices'   => $latestNotices,
             'activeAlerts'    => $activeAlerts,
             'acknowledgedIds' => $acknowledgedIds,

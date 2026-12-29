@@ -41,6 +41,15 @@ If PHP reports a missing `zip` extension during `composer install`, enable `exte
 | F19 | Room maintenance and repair requests | Fardin Faiaz | Implemented, feature tests written |
 | F18 | Move-out clearance and deposit settlement | Fardin Faiaz | Implemented, feature tests written |
 
+## Sprint 3 features
+| ID | Feature | Owner | Status |
+|----|---------|-------|--------|
+| F13 | Warning and strike system | Labonno Roy | Implemented, feature tests written |
+
+**Try F13:** as the manager, open **Warnings and strikes** and give a resident a warning. As the resident, see the strike count on the dashboard.
+
+**Known limits of F13:** reaching 3 strikes is only shown, with no automatic penalty. Warnings are not linked to rule violations (F12) yet.
+
 **Try F15:** as the manager, open **Shared items** and add an item. As a resident, borrow it with a return date, then return it.
 
 **Known limits of F15:** an item can be kept for at most 14 days, and there is no reminder message for late returns (they are only marked Overdue).

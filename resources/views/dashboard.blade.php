@@ -23,6 +23,9 @@
         <p><strong>Mess:</strong> {{ $membership->mess->name }} ({{ $membership->mess->area }})</p>
         <p><strong>Your role:</strong> {{ ucfirst(str_replace('_', ' ', $membership->role)) }}</p>
         <p><strong>Room:</strong> {{ $membership->room?->name ?? 'Not assigned yet' }}</p>
+        @if ($strikeCount !== null)
+            <p><strong>Strikes:</strong> {{ $strikeCount }} of {{ \App\Models\Warning::STRIKE_LIMIT }}</p>
+        @endif
 
         @if ($latestNotices->isNotEmpty())
             <h3>Latest notices</h3>
@@ -53,6 +56,9 @@
 
         {{-- F15 Shared item borrowing (Labonno) --}}
         <a class="btn" href="{{ route('items.index') }}">Shared items</a>
+
+        {{-- F13 Warnings and strikes (Labonno) --}}
+        <a class="btn" href="{{ route('warnings.index') }}">Warnings and strikes</a>
 
         {{-- F17 Complaint registry (Fardin) --}}
         <a class="btn" href="{{ route('complaints.index') }}">Complaints &amp; feedback</a>

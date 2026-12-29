@@ -33,6 +33,22 @@ class Membership extends Model
         return $this->hasMany(AlertAcknowledgement::class);
     }
 
+    // F13 Warnings and strikes
+    public function warnings()
+    {
+        return $this->hasMany(Warning::class);
+    }
+
+    public function strikeCount(): int
+    {
+        return $this->warnings()->strikes()->count();
+    }
+
+    public function hasReachedStrikeLimit(): bool
+    {
+        return $this->strikeCount() >= Warning::STRIKE_LIMIT;
+    }
+
     public function isManager(): bool
     {
         return $this->role === 'manager';

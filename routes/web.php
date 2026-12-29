@@ -16,6 +16,7 @@ use App\Http\Middleware\EnsureActiveMembership;
 use App\Http\Middleware\EnsureManagerOrRoomLeader;
 use App\Http\Controllers\NoticeController;
 use App\Http\Controllers\SharedItemController;
+use App\Http\Controllers\WarningController;
 use App\Http\Controllers\MoveOutController;
 use App\Http\Controllers\RepairTicketController;
 use App\Http\Controllers\ComplaintController;
@@ -167,6 +168,16 @@ Route::middleware('auth')->group(function () {
     Route::middleware(EnsureManager::class)->group(function () {
         Route::post('/move-outs/{moveOutRequest}/settle', [MoveOutController::class, 'settle'])->name('move-outs.settle');
         Route::post('/move-outs/{moveOutRequest}/complete', [MoveOutController::class, 'complete'])->name('move-outs.complete');
+    });
+
+    // F13 Warnings and strikes (Labonno)
+    Route::get('/warnings', [WarningController::class, 'index'])
+        ->middleware(EnsureActiveMembership::class)->name('warnings.index');
+
+    Route::middleware(EnsureManager::class)->group(function () {
+        Route::post('/warnings', [WarningController::class, 'store'])->name('warnings.store');
+        Route::get('/warnings/members/{membership}', [WarningController::class, 'show'])->name('warnings.show');
+        Route::post('/warnings/{warning}/strike', [WarningController::class, 'toggleStrike'])->name('warnings.strike');
     });
 
     // F2 Utility and bazar expenses (Prithu)
