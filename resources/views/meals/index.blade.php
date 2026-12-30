@@ -33,6 +33,7 @@
     {{-- Mess-wide daily meal counts --}}
     <div class="card">
         <h2>Mess Meal Summary ({{ $selectedDate }})</h2>
+        <div class="table-wrap">
         <table>
             <thead>
                 <tr>
@@ -53,11 +54,13 @@
                 @endforeach
             </tbody>
         </table>
+        </div>
     </div>
 
     {{-- My daily meal ON/OFF --}}
     <div class="card">
         <h2>My Meals ({{ $selectedDate }})</h2>
+        <div class="table-wrap">
         <table>
             <thead>
                 <tr>
@@ -93,6 +96,7 @@
                 @endforeach
             </tbody>
         </table>
+        </div>
     </div>
 
     {{-- Book a guest meal --}}
@@ -123,6 +127,7 @@
     {{-- My guest meals for selected date --}}
     <div class="card">
         <h2>My Guest Meals ({{ $selectedDate }})</h2>
+        <div class="table-wrap">
         <table>
             <thead>
                 <tr>
@@ -154,5 +159,6 @@
                 @endforelse
             </tbody>
         </table>
+        </div>
     </div>
 @endsection

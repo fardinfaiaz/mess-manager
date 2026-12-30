@@ -22,9 +22,26 @@ class MealRateController extends Controller
             ->orderByDesc('month')
             ->get();
 
-        $period = $request->filled('period_id')
-            ? BillingPeriod::findOrFail($request->integer('period_id'))
-            : $periods->first();
+        if ($request->has('period_id')) {
+            $rawPeriodId = $request->query('period_id');
+
+            if ($rawPeriodId === null || $rawPeriodId === '') {
+                $period = $periods->first();
+            } else {
+                if (! is_string($rawPeriodId) && ! is_int($rawPeriodId)) {
+                    abort(404);
+                }
+
+                $periodIdStr = trim((string) $rawPeriodId);
+                if ($periodIdStr === '' || ! ctype_digit($periodIdStr) || (int) $periodIdStr < 1) {
+                    abort(404);
+                }
+
+                $period = BillingPeriod::findOrFail((int) $periodIdStr);
+            }
+        } else {
+            $period = $periods->first();
+        }
 
         if ($period->mess_id !== $membership->mess_id) {
             abort(403);

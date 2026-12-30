@@ -138,6 +138,77 @@ class RoomController extends Controller
             : "Room {$room->name} has no leader now.");
     }
 
+    // Transfer the single manager role to another active member in the same mess
+    public function transferManager(Request $request)
+    {
+        $actor = $request->user()->activeMembership;
+
+        $data = $request->validate([
+            'membership_id' => ['required', 'integer', 'min:1'],
+        ], [
+            'membership_id.required' => 'Choose an eligible member to become the new manager.',
+        ]);
+
+        $targetId = (int) $data['membership_id'];
+
+        $result = DB::transaction(function () use ($actor, $targetId) {
+            $messId = (int) $actor->mess_id;
+
+            // Lock mess first, then memberships in deterministic ID order to prevent races
+            \App\Models\Mess::whereKey($messId)->lockForUpdate()->first();
+
+            $ids = collect([(int) $actor->id, $targetId])->unique()->sort()->values()->all();
+            $locked = Membership::whereIn('id', $ids)
+                ->with('user')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            $freshActor = $locked->get((int) $actor->id);
+            if (! $freshActor || $freshActor->status !== 'active' || ! $freshActor->isManager()) {
+                abort(403, 'Only the active mess manager can transfer management.');
+            }
+
+            if ($targetId === (int) $freshActor->id) {
+                return ['ok' => false, 'error' => 'You are already the manager of this mess.', 'name' => null];
+            }
+
+            $target = $locked->get($targetId);
+            if (! $target || (int) $target->mess_id !== (int) $freshActor->mess_id) {
+                abort(404);
+            }
+
+            if ($target->status !== 'active') {
+                return ['ok' => false, 'error' => 'Only an active member can be assigned as manager.', 'name' => null];
+            }
+
+            if ($target->isManager()) {
+                return ['ok' => false, 'error' => 'That member is already the manager.', 'name' => null];
+            }
+
+            if ($target->user && $target->user->isSystemAdmin()) {
+                return ['ok' => false, 'error' => 'A Global System Administrator cannot be assigned as a Mess Manager.', 'name' => null];
+            }
+
+            // Demote current manager to resident (keeps membership & history intact)
+            $freshActor->update(['role' => 'resident']);
+
+            // Promote selected member to manager (vacates room_leader role if previously held)
+            $target->update(['role' => 'manager']);
+
+            return ['ok' => true, 'error' => null, 'name' => $target->user->name];
+        });
+
+        if (! $result['ok']) {
+            return back()->with('error', $result['error']);
+        }
+
+        // Redirect to dashboard since the previous manager is now a resident
+        return redirect()->route('dashboard')
+            ->with('success', "Management transferred to {$result['name']}. You are now a resident of this mess.");
+    }
+
     // A manager may only touch rooms of their own mess
     private function ensureOwnRoom(Request $request, Room $room): void
     {

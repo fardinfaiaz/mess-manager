@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BillingPeriod;
 use App\Models\GuestMeal;
 use App\Models\MealEntry;
 use App\Models\Membership;
 use Carbon\Carbon;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class MealController extends Controller
 {
@@ -16,8 +19,19 @@ class MealController extends Controller
             ->where('status', 'active')
             ->firstOrFail();
 
-        $selectedDate = $request->query('date', now()->toDateString());
-        $isPastDate = Carbon::parse($selectedDate)->lt(now()->startOfDay());
+        $rawDate = $request->query('date');
+        if ($rawDate === null || (is_string($rawDate) && trim($rawDate) === '')) {
+            $parsedDate = now()->startOfDay();
+        } else {
+            $parsedDate = $this->parseStrictDate($rawDate);
+            if (! $parsedDate) {
+                return redirect()->route('meals.index')
+                    ->with('error', "Invalid date provided. Showing today's meals.");
+            }
+        }
+
+        $selectedDate = $parsedDate->toDateString();
+        $isPastDate = $parsedDate->lt(now()->startOfDay());
 
         $myEntries = MealEntry::where('membership_id', $membership->id)
             ->whereDate('date', $selectedDate)
@@ -78,35 +92,69 @@ class MealController extends Controller
             ->firstOrFail();
 
         $validated = $request->validate([
-            'date' => 'required|date',
+            'date' => 'required|date_format:Y-m-d',
             'slot' => 'required|in:' . implode(',', MealEntry::SLOTS),
         ]);
 
-        if (Carbon::parse($validated['date'])->lt(now()->startOfDay())) {
+        $date = $this->parseStrictDate($validated['date']);
+        if (! $date) {
+            return back()->with('error', 'Enter a valid date in YYYY-MM-DD format.');
+        }
+
+        if ($date->lt(now()->startOfDay())) {
             return back()->with('error', 'Past meals are locked and cannot be changed.');
         }
 
-        $entry = MealEntry::where('membership_id', $membership->id)
-            ->whereDate('date', $validated['date'])
-            ->where('slot', $validated['slot'])
-            ->first();
+        $dateStr = $date->toDateString();
 
-        if ($entry) {
-            if ($entry->isLocked()) {
-                return back()->with('error', 'This meal is locked and cannot be changed.');
+        try {
+            $error = DB::transaction(function () use ($membership, $date, $dateStr, $validated) {
+                $freshActor = Membership::whereKey($membership->id)->lockForUpdate()->first();
+                if (! $freshActor || $freshActor->status !== 'active') {
+                    abort(403, 'An active mess membership is required.');
+                }
+
+                if ($this->isDateInClosedPeriod((int) $freshActor->mess_id, $date, true)) {
+                    return 'This billing period is closed.';
+                }
+
+                $entry = MealEntry::where('membership_id', $freshActor->id)
+                    ->whereDate('date', $dateStr)
+                    ->where('slot', $validated['slot'])
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($entry) {
+                    if ($entry->isLocked()) {
+                        return 'This meal is locked and cannot be changed.';
+                    }
+                    $entry->toggle();
+                } else {
+                    // Meals are ON by default, so the first toggle turns it OFF
+                    MealEntry::create([
+                        'membership_id' => $freshActor->id,
+                        'date' => $dateStr,
+                        'slot' => $validated['slot'],
+                        'is_on' => false,
+                    ]);
+                }
+
+                return null;
+            });
+        } catch (QueryException $e) {
+            if ($this->isUniqueViolation($e)) {
+                return redirect()->route('meals.index', ['date' => $dateStr])
+                    ->with('error', 'Meal status was updated concurrently. Please try again.');
             }
-            $entry->toggle();
-        } else {
-            // Meals are ON by default, so the first toggle turns it OFF
-            MealEntry::create([
-                'membership_id' => $membership->id,
-                'date' => $validated['date'],
-                'slot' => $validated['slot'],
-                'is_on' => false,
-            ]);
+
+            throw $e;
         }
 
-        return redirect()->route('meals.index', ['date' => $validated['date']])
+        if ($error !== null) {
+            return back()->with('error', $error);
+        }
+
+        return redirect()->route('meals.index', ['date' => $dateStr])
             ->with('success', ucfirst($validated['slot']) . ' meal status updated.');
     }
 
@@ -117,19 +165,43 @@ class MealController extends Controller
             ->firstOrFail();
 
         $validated = $request->validate([
-            'date' => 'required|date|after_or_equal:today',
+            'date' => 'required|date_format:Y-m-d|after_or_equal:today',
             'slot' => 'required|in:' . implode(',', MealEntry::SLOTS),
             'count' => 'required|integer|min:1|max:20',
         ]);
 
-        GuestMeal::create([
-            'membership_id' => $membership->id,
-            'date' => $validated['date'],
-            'slot' => $validated['slot'],
-            'count' => $validated['count'],
-        ]);
+        $date = $this->parseStrictDate($validated['date']);
+        if (! $date) {
+            return back()->with('error', 'Enter a valid date in YYYY-MM-DD format.');
+        }
 
-        return redirect()->route('meals.index', ['date' => $validated['date']])
+        $dateStr = $date->toDateString();
+
+        $error = DB::transaction(function () use ($membership, $date, $dateStr, $validated) {
+            $freshActor = Membership::whereKey($membership->id)->lockForUpdate()->first();
+            if (! $freshActor || $freshActor->status !== 'active') {
+                abort(403, 'An active mess membership is required.');
+            }
+
+            if ($this->isDateInClosedPeriod((int) $freshActor->mess_id, $date, true)) {
+                return 'This billing period is closed.';
+            }
+
+            GuestMeal::create([
+                'membership_id' => $freshActor->id,
+                'date' => $dateStr,
+                'slot' => $validated['slot'],
+                'count' => $validated['count'],
+            ]);
+
+            return null;
+        });
+
+        if ($error !== null) {
+            return back()->with('error', $error);
+        }
+
+        return redirect()->route('meals.index', ['date' => $dateStr])
             ->with('success', 'Guest meal booked successfully.');
     }
 
@@ -139,18 +211,100 @@ class MealController extends Controller
             ->where('status', 'active')
             ->firstOrFail();
 
-        if ($guestMeal->membership_id !== $membership->id) {
-            abort(403);
+        $result = DB::transaction(function () use ($membership, $guestMeal) {
+            $freshActor = Membership::whereKey($membership->id)->lockForUpdate()->first();
+            if (! $freshActor || $freshActor->status !== 'active') {
+                abort(403, 'An active mess membership is required.');
+            }
+
+            $locked = GuestMeal::whereKey($guestMeal->id)->lockForUpdate()->first();
+            if (! $locked) {
+                return ['error' => 'This guest meal was already canceled.', 'date' => null];
+            }
+
+            if ((int) $locked->membership_id !== (int) $freshActor->id) {
+                abort(403);
+            }
+
+            if ($locked->isLocked()) {
+                return ['error' => 'Past guest meals cannot be canceled.', 'date' => null];
+            }
+
+            if ($this->isDateInClosedPeriod((int) $freshActor->mess_id, $locked->date->copy()->startOfDay(), true)) {
+                return ['error' => 'This billing period is closed.', 'date' => null];
+            }
+
+            $date = $locked->date->toDateString();
+            $locked->cancel();
+
+            return ['error' => null, 'date' => $date];
+        });
+
+        if ($result['error'] !== null) {
+            return back()->with('error', $result['error']);
         }
 
-        if ($guestMeal->isLocked()) {
-            return back()->with('error', 'Past guest meals cannot be canceled.');
-        }
-
-        $date = $guestMeal->date->toDateString();
-        $guestMeal->cancel();
-
-        return redirect()->route('meals.index', ['date' => $date])
+        return redirect()->route('meals.index', ['date' => $result['date']])
             ->with('success', 'Guest meal canceled.');
+    }
+
+    private function parseStrictDate(mixed $raw): ?Carbon
+    {
+        if (! is_string($raw)) {
+            return null;
+        }
+
+        $trimmed = trim($raw);
+        if ($trimmed === '') {
+            return null;
+        }
+
+        try {
+            $parsed = Carbon::createFromFormat('!Y-m-d', $trimmed);
+        } catch (\Throwable) {
+            return null;
+        }
+
+        if (! $parsed || $parsed->toDateString() !== $trimmed) {
+            return null;
+        }
+
+        return $parsed;
+    }
+
+    private function isDateInClosedPeriod(int $messId, Carbon $date, bool $lock = false): bool
+    {
+        $query = BillingPeriod::where('mess_id', $messId)
+            ->where('month', $date->month)
+            ->where('year', $date->year);
+
+        if ($lock) {
+            $query->lockForUpdate();
+        }
+
+        $period = $query->first();
+
+        return $period !== null && $period->isClosed();
+    }
+
+    private function isUniqueViolation(QueryException $e): bool
+    {
+        $sqlState = (string) ($e->errorInfo[0] ?? $e->getCode());
+        $driverCode = (int) ($e->errorInfo[1] ?? 0);
+        $detail = strtolower((string) ($e->errorInfo[2] ?? $e->getMessage()));
+
+        if ($sqlState === '23505') {
+            return true;
+        }
+
+        if ($driverCode === 1062) {
+            return true;
+        }
+
+        if ($driverCode === 19 && str_contains($detail, 'unique constraint failed')) {
+            return true;
+        }
+
+        return false;
     }
 }

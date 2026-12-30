@@ -15,6 +15,7 @@
 
     @if ($moveOut->isOpen())
         <h3>Clearance checklist</h3>
+        <div class="table-wrap">
         <table>
             @foreach ($moveOut->generateChecklist() as $check)
                 <tr>
@@ -29,19 +30,22 @@
                 </tr>
             @endforeach
         </table>
+        </div>
     @endif
 
     @if ($moveOut->settled_at)
         <h3>Settlement summary</h3>
+        <div class="table-wrap">
         <table>
-            <tr><td>Deposit</td><td>{{ number_format((float) $moveOut->deposit, 2) }} Tk</td></tr>
-            <tr><td>Expenses to pay back</td><td>+ {{ number_format((float) $moveOut->reimbursement, 2) }} Tk</td></tr>
-            <tr><td>Outstanding dues</td><td>- {{ number_format((float) $moveOut->dues, 2) }} Tk</td></tr>
+            <tr><td>Deposit</td><td>{{ number_format((float) $moveOut->deposit, 2) }} BDT</td></tr>
+            <tr><td>Expenses to pay back</td><td>+ {{ number_format((float) $moveOut->reimbursement, 2) }} BDT</td></tr>
+            <tr><td>Outstanding dues</td><td>- {{ number_format((float) $moveOut->dues, 2) }} BDT</td></tr>
             <tr>
                 <th>{{ $moveOut->resultLabel() }}</th>
-                <th>{{ number_format(abs((float) $moveOut->final_amount), 2) }} Tk</th>
+                <th>{{ number_format(abs((float) $moveOut->final_amount), 2) }} BDT</th>
             </tr>
         </table>
+        </div>
         <p class="meta">Prepared by {{ $moveOut->settler->name }}, {{ $moveOut->settled_at->format('d M Y, H:i') }}</p>
         @if ($moveOut->payment_settled_at)
             <p class="meta">Payment settled {{ $moveOut->payment_settled_at->format('d M Y, H:i') }}</p>
@@ -56,14 +60,14 @@
             <h3 style="margin-top:0">{{ $moveOut->settled_at ? 'Correct the settlement' : 'Prepare the settlement' }}</h3>
             <form method="POST" action="{{ route('move-outs.settle', $moveOut) }}">
                 @csrf
-                <label for="deposit">Deposit held (Tk)</label>
+                <label for="deposit">Deposit held (BDT)</label>
                 <input type="number" id="deposit" name="deposit" min="0" step="0.01" value="{{ old('deposit', $moveOut->deposit) }}" required>
 
-                <label for="reimbursement">Expenses to pay back (Tk)</label>
+                <label for="reimbursement">Expenses to pay back (BDT)</label>
                 <input type="number" id="reimbursement" name="reimbursement" min="0" step="0.01" value="{{ old('reimbursement', $moveOut->reimbursement ?? 0) }}" required>
-                <div class="meta">Approved expenses this resident paid from their own pocket: {{ number_format($moveOut->outOfPocketTotal(), 2) }} Tk. Leave out anything already paid back.</div>
+                <div class="meta">Approved expenses this resident paid from their own pocket: {{ number_format($moveOut->outOfPocketTotal(), 2) }} BDT. Leave out anything already paid back.</div>
 
-                <label for="dues">Outstanding dues (Tk)</label>
+                <label for="dues">Outstanding dues (BDT)</label>
                 <input type="number" id="dues" name="dues" min="0" step="0.01" value="{{ old('dues', $moveOut->dues) }}" required>
 
                 <label for="settlement_note">Note (optional)</label>
@@ -85,7 +89,7 @@
                         <label for="payment_settled" style="margin:0 0 16px">
                             <input type="checkbox" id="payment_settled" name="payment_settled" value="1" required>
                             {{ $moveOut->final_amount > 0 ? 'I have paid the refund of' : 'The resident has paid the due amount of' }}
-                            {{ number_format(abs((float) $moveOut->final_amount), 2) }} Tk
+                            {{ number_format(abs((float) $moveOut->final_amount), 2) }} BDT
                         </label>
                     @endif
                     <button type="submit" class="btn" style="background:#b00020;margin-top:0">Complete move-out</button>

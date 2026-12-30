@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\DutyRotation;
 use App\Models\Membership;
 use App\Models\Mess;
 use App\Models\Room;
@@ -503,5 +504,138 @@ class TaskAssignmentTest extends TestCase
         // Logout ends session and redirects to login
         $this->post(route('logout'))->assertRedirect(route('login'));
         $this->assertGuest();
+    }
+
+    public function test_task_type_rejects_case_and_whitespace_duplicates_within_same_mess(): void
+    {
+        $messA = $this->createMessFixture('A');
+        $messB = $this->createMessFixture('B');
+
+        $cleanKitchen = TaskType::create([
+            'mess_id'   => $messA['mess']->id,
+            'name'      => 'Clean kitchen',
+            'is_active' => true,
+        ]);
+        $garbage = TaskType::create([
+            'mess_id'   => $messA['mess']->id,
+            'name'      => 'Take out garbage',
+            'is_active' => true,
+        ]);
+
+        // Case-only duplicate on create rejected.
+        $this->actingAs($messA['managerUser'])
+            ->post(route('task-types.store'), ['name' => 'clean kitchen'])
+            ->assertSessionHasErrors('name');
+
+        // Whitespace + case variant on create rejected.
+        $this->actingAs($messA['managerUser'])
+            ->post(route('task-types.store'), ['name' => '   CLEAN KITCHEN   '])
+            ->assertSessionHasErrors('name');
+
+        // Whitespace-only name rejected.
+        $this->actingAs($messA['managerUser'])
+            ->post(route('task-types.store'), ['name' => '     '])
+            ->assertSessionHasErrors('name');
+
+        // Case-only duplicate on update onto another existing type rejected.
+        $this->actingAs($messA['managerUser'])
+            ->put(route('task-types.update', $garbage), ['name' => 'clean kitchen'])
+            ->assertSessionHasErrors('name');
+
+        $this->assertSame('Take out garbage', $garbage->fresh()->name);
+
+        // Changing casing of the same record's own name is allowed.
+        $this->actingAs($messA['managerUser'])
+            ->put(route('task-types.update', $cleanKitchen), [
+                'name'        => 'CLEAN KITCHEN',
+                'description' => 'Updated casing',
+            ])
+            ->assertRedirect(route('task-types.index'));
+
+        $this->assertSame('CLEAN KITCHEN', $cleanKitchen->fresh()->name);
+
+        // Identical name is allowed in another mess, and rejected as duplicate inside that mess.
+        $this->actingAs($messB['managerUser'])
+            ->post(route('task-types.store'), ['name' => 'Clean kitchen'])
+            ->assertRedirect(route('task-types.index'));
+
+        $this->actingAs($messB['managerUser'])
+            ->post(route('task-types.store'), ['name' => 'clean KITCHEN'])
+            ->assertSessionHasErrors('name');
+
+        // Cross-mess isolation remains intact.
+        $this->actingAs($messB['managerUser'])
+            ->put(route('task-types.update', $cleanKitchen), ['name' => 'Cross mess rename'])
+            ->assertNotFound();
+
+        $this->assertSame(3, TaskType::where('mess_id', $messA['mess']->id)->count());
+        $this->assertSame(2, TaskType::where('mess_id', $messB['mess']->id)->count());
+    }
+
+    public function test_task_type_unicode_case_folding_is_enforced(): void
+    {
+        $f = $this->createMessFixture('A');
+
+        $this->actingAs($f['managerUser'])
+            ->post(route('task-types.store'), ['name' => 'Café sweep'])
+            ->assertRedirect(route('task-types.index'));
+
+        $this->actingAs($f['managerUser'])
+            ->post(route('task-types.store'), ['name' => 'café sweep'])
+            ->assertSessionHasErrors('name');
+
+        $this->assertSame(2, TaskType::where('mess_id', $f['mess']->id)->count());
+    }
+
+    public function test_preexisting_case_duplicates_preserve_references_and_block_third_variant(): void
+    {
+        $f = $this->createMessFixture('A');
+
+        // Simulate pre-existing duplicate rows like manual-test.sqlite (#1 active, #3 inactive).
+        $activeKitchen = TaskType::create([
+            'mess_id'   => $f['mess']->id,
+            'name'      => 'Clean kitchen',
+            'is_active' => true,
+        ]);
+        $inactiveDup = TaskType::create([
+            'mess_id'   => $f['mess']->id,
+            'name'      => 'clean kitchen',
+            'is_active' => false,
+        ]);
+
+        $assignment = TaskAssignment::create([
+            'mess_id'                   => $f['mess']->id,
+            'task_type_id'              => $activeKitchen->id,
+            'membership_id'             => $f['resident1Membership']->id,
+            'assigned_by_membership_id' => $f['managerMembership']->id,
+            'due_date'                  => now()->addDay()->toDateString(),
+        ]);
+
+        $rotation = new DutyRotation([
+            'mess_id'                  => $f['mess']->id,
+            'room_id'                  => null,
+            'task_type_id'             => $activeKitchen->id,
+            'created_by_membership_id' => $f['managerMembership']->id,
+            'frequency'                => DutyRotation::FREQUENCY_WEEKLY,
+            'start_date'               => now()->addDay()->toDateString(),
+        ]);
+        $rotation->next_due_date = now()->addDay()->toDateString();
+        $rotation->save();
+
+        // Creating a third case variant is rejected.
+        $this->actingAs($f['managerUser'])
+            ->post(route('task-types.store'), ['name' => 'CLEAN KITCHEN'])
+            ->assertSessionHasErrors('name');
+
+        // Updating an unrelated task type onto that name is also rejected.
+        $this->actingAs($f['managerUser'])
+            ->put(route('task-types.update', $f['taskType']), ['name' => 'Clean Kitchen'])
+            ->assertSessionHasErrors('name');
+
+        // Both pre-existing rows and their F9/F11 references remain intact.
+        $this->assertDatabaseHas('task_types', ['id' => $activeKitchen->id, 'name' => 'Clean kitchen', 'is_active' => true]);
+        $this->assertDatabaseHas('task_types', ['id' => $inactiveDup->id, 'name' => 'clean kitchen', 'is_active' => false]);
+        $this->assertSame($activeKitchen->id, $assignment->fresh()->task_type_id);
+        $this->assertSame($activeKitchen->id, $rotation->fresh()->task_type_id);
     }
 }

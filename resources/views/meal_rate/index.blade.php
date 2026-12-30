@@ -51,6 +51,7 @@
         @if ($records->isEmpty())
             <p class="meta">No snapshots saved yet.</p>
         @else
+            <div class="table-wrap">
             <table>
                 <thead>
                     <tr>
@@ -71,6 +72,7 @@
                     @endforeach
                 </tbody>
             </table>
+            </div>
         @endif
     </div>
 @endsection

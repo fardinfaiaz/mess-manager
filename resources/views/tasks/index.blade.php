@@ -3,22 +3,6 @@
 @section('title', 'Household tasks')
 
 @section('content')
-    <style>
-        .f9-date-input { width: 100%; padding: 9px; margin-top: 4px; box-sizing: border-box; border: 1px solid #bbb; border-radius: 4px; font-family: inherit; }
-        .f9-meta { color: #555; font-size: 14px; margin: 4px 0; }
-        .f9-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-        .f9-actions form { margin: 0; }
-        .f9-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin-top: 12px; }
-        .f9-filter-field { flex: 1 1 180px; }
-        .f9-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
-        .f9-badge-pending { background: #f4f6f8; color: #222; border: 1px solid #bbb; }
-        .f9-badge-in_progress { background: #e8eef5; color: #1f3b57; }
-        .f9-badge-done { background: #e5f4e4; color: #1b5e20; }
-        .f9-badge-verified { background: #1f3b57; color: #fff; }
-        .f9-badge-missed { background: #fbebeb; color: #b00020; }
-        .f9-table-wrap { overflow-x: auto; }
-    </style>
-
     <h2>Household tasks &mdash; {{ $mess->name }}</h2>
 
     @if ($isRoomLeader)
@@ -35,6 +19,8 @@
     @if ($isManager)
         <a class="btn" href="{{ route('task-types.index') }}">Manage task types</a>
     @endif
+
+    <a class="btn" href="{{ route('duty-rotations.index') }}">Recurring duty rotations</a>
 
     <form method="GET" action="{{ route('tasks.index') }}" class="f9-filter">
         <div class="f9-filter-field">
@@ -60,6 +46,9 @@
             <div class="card">
                 <p>
                     <strong>{{ $task->taskType->name }}</strong>
+                    @if ($task->isFromRotation())
+                        <span class="f9-badge f9-badge-in_progress">From rotation</span>
+                    @endif
                     &middot;
                     <span class="f9-badge f9-badge-{{ $task->status }}">{{ $task->statusLabel() }}</span>
                 </p>
@@ -194,6 +183,9 @@
                         <tr>
                             <td>
                                 <strong>{{ $task->taskType->name }}</strong>
+                                @if ($task->isFromRotation())
+                                    <span class="f9-badge f9-badge-in_progress">From rotation</span>
+                                @endif
                                 @if ($task->notes)
                                     <div class="f9-meta">{{ $task->notes }}</div>
                                 @endif

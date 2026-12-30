@@ -36,6 +36,7 @@
     </div>
 
     <h3>Residents</h3>
+    <div class="table-wrap">
     <table>
         <tr><th>Resident</th><th>Room</th><th>Warnings</th><th>Strikes</th><th></th></tr>
         @forelse ($members as $member)
@@ -55,6 +56,7 @@
             <tr><td colspan="5">No residents in this mess yet.</td></tr>
         @endforelse
     </table>
+    </div>
 
     <p><a href="{{ route('dashboard') }}">Back to dashboard</a></p>
 @endsection

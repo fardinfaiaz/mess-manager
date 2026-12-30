@@ -1,5 +1,6 @@
 <?php
 use App\Http\Controllers\MealController;
+use App\Http\Controllers\ExpenseAllocationController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
@@ -9,21 +10,26 @@ use App\Http\Middleware\EnsureManager;
 use App\Http\Controllers\RoomController;
 use App\Http\Controllers\JoinRequestController;
 use App\Http\Controllers\EmergencyAlertController;
+use App\Http\Controllers\DutyRotationController;
 use App\Http\Controllers\DutyTradeRequestController;
 use App\Http\Controllers\TaskAssignmentController;
 use App\Http\Controllers\TaskTypeController;
 use App\Http\Middleware\EnsureActiveMembership;
 use App\Http\Middleware\EnsureManagerOrRoomLeader;
 use App\Http\Controllers\NoticeController;
+use App\Http\Controllers\HouseRuleController;
 use App\Http\Controllers\SharedItemController;
 use App\Http\Controllers\WarningController;
 use App\Http\Controllers\FacilityController;
+use App\Http\Controllers\ViolationController;
 use App\Http\Controllers\MoveOutController;
 use App\Http\Controllers\RepairTicketController;
 use App\Http\Controllers\ComplaintController;
 use App\Http\Controllers\MealRateController;
 use App\Http\Controllers\DepositController;
 use App\Http\Controllers\StatementController;
+use App\Http\Controllers\SystemAdminController;
+use App\Http\Middleware\EnsureSystemAdmin;
 
 
 
@@ -42,9 +48,16 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-    // Mess setup (Fardin)
-    Route::get('/messes/create', [MessController::class, 'create'])->name('messes.create');
-    Route::post('/messes', [MessController::class, 'store'])->name('messes.store');
+    // Global System Admin (platform-level)
+    Route::middleware(EnsureSystemAdmin::class)->group(function () {
+        Route::get('/admin', [SystemAdminController::class, 'index'])->name('admin.dashboard');
+        Route::post('/admin/messes', [SystemAdminController::class, 'storeMess'])->name('admin.messes.store');
+        Route::post('/admin/messes/{mess}/manager', [SystemAdminController::class, 'assignManager'])->name('admin.messes.assign-manager');
+
+        // Legacy mess-creation URLs are now restricted exclusively to Global System Admin
+        Route::get('/messes/create', [MessController::class, 'create'])->name('messes.create');
+        Route::post('/messes', [MessController::class, 'store'])->name('messes.store');
+    });
 
     // F1 Join requests - visitor side (Fardin)
     Route::get('/messes', [JoinRequestController::class, 'search'])->name('messes.search');
@@ -66,6 +79,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/rooms/{room}/edit', [RoomController::class, 'edit'])->name('rooms.edit');
         Route::put('/rooms/{room}', [RoomController::class, 'update'])->name('rooms.update');
         Route::post('/rooms/assign', [RoomController::class, 'assignMember'])->name('rooms.assign');
+        Route::post('/rooms/transfer-manager', [RoomController::class, 'transferManager'])->name('rooms.transfer-manager');
         Route::post('/rooms/{room}/leader', [RoomController::class, 'setLeader'])->name('rooms.leader');
 
         // F14 Emergency announcements - manager side (Labonno)
@@ -117,6 +131,18 @@ Route::middleware('auth')->group(function () {
     Route::middleware(EnsureManagerOrRoomLeader::class)->group(function () {
         Route::post('/duty-trades/{dutyTradeRequest}/approve', [DutyTradeRequestController::class, 'approve'])->name('duty-trades.approve');
     });
+
+    // F11 Recurring duty rotation (Raziur)
+    Route::middleware(EnsureActiveMembership::class)->group(function () {
+        Route::get('/duty-rotations', [DutyRotationController::class, 'index'])->name('duty-rotations.index');
+    });
+
+    Route::middleware(EnsureManagerOrRoomLeader::class)->group(function () {
+        Route::post('/duty-rotations', [DutyRotationController::class, 'store'])->name('duty-rotations.store');
+        Route::put('/duty-rotations/{dutyRotation}', [DutyRotationController::class, 'update'])->name('duty-rotations.update');
+        Route::post('/duty-rotations/{dutyRotation}/toggle', [DutyRotationController::class, 'toggle'])->name('duty-rotations.toggle');
+        Route::post('/duty-rotations/{dutyRotation}/generate', [DutyRotationController::class, 'generateNext'])->name('duty-rotations.generate');
+    });
  
     // F5 Daily meal on/off and guest meals (Prithu)
     Route::middleware(EnsureActiveMembership::class)->group(function () {
@@ -137,6 +163,22 @@ Route::middleware('auth')->group(function () {
     Route::middleware(EnsureManager::class)->group(function () {
         Route::post('/items', [SharedItemController::class, 'store'])->name('items.store');
         Route::post('/items/{sharedItem}/condition', [SharedItemController::class, 'updateCondition'])->name('items.condition');
+    });
+
+    // F12 House rule violation and fine assessment (Raziur)
+    Route::middleware(EnsureActiveMembership::class)->group(function () {
+        Route::get('/violations', [ViolationController::class, 'index'])->name('violations.index');
+    });
+
+    Route::middleware(EnsureManager::class)->group(function () {
+        Route::get('/house-rules', [HouseRuleController::class, 'index'])->name('house-rules.index');
+        Route::post('/house-rules', [HouseRuleController::class, 'store'])->name('house-rules.store');
+        Route::put('/house-rules/{houseRule}', [HouseRuleController::class, 'update'])->name('house-rules.update');
+        Route::post('/house-rules/{houseRule}/toggle', [HouseRuleController::class, 'toggle'])->name('house-rules.toggle');
+
+        Route::post('/violations', [ViolationController::class, 'store'])->name('violations.store');
+        Route::post('/violations/{violation}/apply-fine', [ViolationController::class, 'applyFine'])->name('violations.apply-fine');
+        Route::post('/violations/{violation}/reverse', [ViolationController::class, 'reverse'])->name('violations.reverse');
     });
 
     // F17 Complaint registry (Fardin)
@@ -208,6 +250,17 @@ Route::middleware('auth')->group(function () {
     Route::middleware(EnsureManager::class)->group(function () {
         Route::post('/expenses/{expense}/approve', [ExpenseController::class, 'approve'])->name('expenses.approve');
         Route::post('/expenses/{expense}/reject', [ExpenseController::class, 'reject'])->name('expenses.reject');
+        Route::post('/expenses/{expense}/reimburse', [ExpenseController::class, 'reimburse'])->name('expenses.reimburse');
+    });
+
+    // F6 Expense splitting and allocation (Raziur)
+    Route::middleware(EnsureActiveMembership::class)->group(function () {
+        Route::get('/expense-allocations', [ExpenseAllocationController::class, 'index'])->name('expense-allocations.index');
+    });
+
+    Route::middleware(EnsureManager::class)->group(function () {
+        Route::post('/expense-allocations/preview', [ExpenseAllocationController::class, 'preview'])->name('expense-allocations.preview');
+        Route::post('/expense-allocations/confirm', [ExpenseAllocationController::class, 'confirm'])->name('expense-allocations.confirm');
     });
 
     // F7 Dynamic meal rate (Prithu)
@@ -218,14 +271,14 @@ Route::middleware('auth')->group(function () {
     Route::middleware(EnsureManager::class)->group(function () {
         Route::post('/meal-rate/recalculate', [MealRateController::class, 'recalculate'])->name('meal-rate.recalculate');
     });
-    
+
     // F3 Deposit fund tracking (Prithu)
     Route::middleware(EnsureActiveMembership::class)->group(function () {
         Route::get('/deposits', [DepositController::class, 'index'])->name('deposits.index');
     });
 
-Route::middleware(EnsureManager::class)->group(function () {
-    Route::post('/deposits', [DepositController::class, 'store'])->name('deposits.store');
+    Route::middleware(EnsureManager::class)->group(function () {
+        Route::post('/deposits', [DepositController::class, 'store'])->name('deposits.store');
     });
 
     // F4 Individual balance calculation (Prithu)
@@ -237,9 +290,5 @@ Route::middleware(EnsureManager::class)->group(function () {
         Route::post('/statements/payments', [StatementController::class, 'storePayment'])->name('statements.payments.store');
         Route::post('/statements/post-charges', [StatementController::class, 'postCharges'])->name('statements.post-charges');
     });
-
-
-    
-    
 });
  

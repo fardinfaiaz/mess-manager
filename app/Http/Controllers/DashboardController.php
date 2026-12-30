@@ -10,6 +10,11 @@ class DashboardController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
+
+        if ($user->isSystemAdmin()) {
+            return redirect()->route('admin.dashboard');
+        }
+
         $membership = $user->activeMembership;
 
         // F14: active emergency alerts of the user's mess, shown as a banner
