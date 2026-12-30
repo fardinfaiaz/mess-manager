@@ -17,6 +17,7 @@
     </form>
 
     <h3>{{ $date->format('l, d M Y') }}</h3>
+    <div class="table-wrap">
     <table>
         <tr><th>Time</th><th>Status</th><th></th></tr>
         @foreach ($schedule as $slot)
@@ -49,6 +50,7 @@
             </tr>
         @endforeach
     </table>
+    </div>
 
     <p><a href="{{ route('facilities.index') }}">All facilities</a> &middot; <a href="{{ route('dashboard') }}">Back to dashboard</a></p>
 @endsection

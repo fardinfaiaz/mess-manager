@@ -1,80 +1,47 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Monthly Account Statement - MessManager</title>
-    <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f3f4f6; color: #111827; margin: 0; padding: 24px 16px; }
-        .container { max-width: 1020px; margin: 0 auto; background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 24px; }
-        h1 { margin: 0 0 12px; font-size: 26px; }
-        h2 { margin: 0 0 12px; font-size: 18px; }
-        h3 { margin: 14px 0 8px; font-size: 15px; color: #1f2937; }
-        .btn { display: inline-block; background: #1e3a5f; color: #fff; text-decoration: none; border: none; border-radius: 5px; padding: 7px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
-        .btn:hover { background: #162c49; }
-        .btn-full { width: 100%; padding: 10px 14px; font-size: 14px; }
-        .btn-sm { padding: 4px 10px; font-size: 12px; }
-        .card { border: 1px solid #d1d5db; border-radius: 8px; padding: 16px; margin-top: 16px; }
-        .alert-success { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; border-radius: 6px; padding: 10px 14px; margin-top: 14px; font-size: 14px; }
-        .alert-error { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; border-radius: 6px; padding: 10px 14px; margin-top: 14px; font-size: 14px; }
-        .alert-error ul { margin: 4px 0 0 18px; padding: 0; }
-        .alert-info { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; border-radius: 6px; padding: 10px 14px; margin-top: 14px; font-size: 13px; }
-        .big-amount { font-size: 28px; font-weight: 700; margin: 4px 0 6px; }
-        .amt-pos { color: #166534; font-weight: 600; }
-        .amt-neg { color: #991b1b; font-weight: 600; }
-        .amt-neutral { color: #1e3a5f; font-weight: 600; }
-        .muted { color: #4b5563; font-size: 13px; }
-        .top-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-top: 10px; }
-        .filter-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-        .filter-row select { width: auto; min-width: 190px; }
-        label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
-        input, select { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #9ca3af; border-radius: 4px; font-size: 14px; background: #fff; }
-        .form-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; }
-        .split-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-        @media (max-width: 760px) { .form-grid, .split-grid { grid-template-columns: 1fr; } }
-        .table-wrap { overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; font-size: 14px; }
-        th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
-        th { font-size: 13px; color: #374151; }
-        .num { text-align: right; white-space: nowrap; }
-        .total-row td { font-weight: 700; border-top: 2px solid #d1d5db; }
-        .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
-        .badge-surplus, .badge-deposit { background: #dcfce7; color: #166534; }
-        .badge-due, .badge-fine { background: #fee2e2; color: #991b1b; }
-        .badge-settled { background: #e0e7ff; color: #3730a3; }
-        .badge-closed { background: #f3f4f6; color: #374151; }
-        .badge-open, .badge-payment { background: #dbeafe; color: #1e40af; }
-        .badge-deduction { background: #fef3c7; color: #92400e; }
-    </style>
-</head>
-<body>
-<div class="container">
-    <h1>Monthly Account Statements</h1>
-    <div class="top-row">
-        <a href="{{ url('/dashboard') }}" class="btn">&larr; Back to Dashboard</a>
-        <form method="GET" action="{{ route('statements.index') }}" class="filter-row">
-            <select name="billing_period_id" aria-label="Billing period">
-                @foreach ($periods as $p)
-                    <option value="{{ $p->id }}" {{ (int) $selectedPeriod->id === (int) $p->id ? 'selected' : '' }}>
-                        {{ $p->label() }} ({{ ucfirst($p->status) }})
-                    </option>
-                @endforeach
-            </select>
-            @if ($isManager && $selectedMemberId)
-                <input type="hidden" name="membership_id" value="{{ $selectedMemberId }}">
-            @endif
-            <button type="submit" class="btn">View Period</button>
-        </form>
+@extends('layouts.app')
+
+@section('title', 'Monthly Account Statements')
+
+@section('content')
+    <div class="mm-page-header">
+        <div>
+            <h1>Monthly Account Statements</h1>
+            <p class="mm-page-subtitle">Monthly balance reconciliation across meals, shared allocations, deposits, fines, reversals, and reimbursements.</p>
+        </div>
+        <div class="mm-actions" style="margin-top:0">
+            <form method="GET" action="{{ route('statements.index') }}" class="filter-row" style="margin-top:0">
+                <select name="billing_period_id" aria-label="Billing period">
+                    @foreach ($periods as $p)
+                        <option value="{{ $p->id }}" {{ (int) $selectedPeriod->id === (int) $p->id ? 'selected' : '' }}>
+                            {{ $p->label() }} ({{ ucfirst($p->status) }})
+                        </option>
+                    @endforeach
+                </select>
+                @if ($isManager && $selectedMemberId)
+                    <input type="hidden" name="membership_id" value="{{ $selectedMemberId }}">
+                @endif
+                <button type="submit" class="btn btn-sm" style="margin-top:0">View Period</button>
+            </form>
+            <a href="{{ url('/dashboard') }}" class="btn mm-btn-secondary btn-sm" style="margin-top:0">&larr; Back to Dashboard</a>
+        </div>
     </div>
 
-    @if (session('status'))<div class="alert-success">{{ session('status') }}</div>@endif
     @if ($errors->any())
         <div class="alert-error"><strong>Please fix the following:</strong><ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
     @endif
 
     <div class="card">
-        <h2>{{ $selectedPeriod->label() }} <span class="badge {{ $selectedPeriod->isClosed() ? 'badge-closed' : 'badge-open' }}">{{ ucfirst($selectedPeriod->status) }}</span></h2>
-        <div class="muted">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+            <h2 style="margin:0">{{ $selectedPeriod->label() }} <span class="badge {{ $selectedPeriod->isClosed() ? 'badge-closed' : 'badge-open' }}">{{ ucfirst($selectedPeriod->status) }}</span></h2>
+            @if ($isManager && ! $selectedPeriod->isClosed() && ($pendingSharesCount > 0 || $pendingFinesCount > 0))
+                <form method="POST" action="{{ route('statements.post-charges') }}" style="margin:0">
+                    @csrf
+                    <input type="hidden" name="billing_period_id" value="{{ $selectedPeriod->id }}">
+                    <button type="submit" class="btn btn-sm mm-btn-accent" style="margin-top:0">Post Pending Charges ({{ $pendingSharesCount }} share(s), {{ $pendingFinesCount }} fine(s))</button>
+                </form>
+            @endif
+        </div>
+        <div class="muted" style="margin-top:8px">
             Window: <strong>{{ $periodRangeLabel }}</strong> |
             Approved Bazar (F2): <strong>{{ $bazarTotal }} BDT</strong> |
             Total Meal Units (F5): <strong>{{ $totalMealUnits }}</strong> |
@@ -82,7 +49,7 @@
         </div>
 
         @if (! $hasExpenseSharesTable || ! $hasViolationsTable)
-            <div class="alert-info">
+            <div class="flash flash-info" style="margin-top:12px;margin-bottom:0">
                 @php
                     $missing = [];
                     if (! $hasExpenseSharesTable) { $missing[] = 'F6 allocated expenses (expense_shares)'; }
@@ -90,14 +57,6 @@
                 @endphp
                 {{ implode(' and ', $missing) }} not merged on this branch yet — showing 0.00 BDT for those lines until merged.
             </div>
-        @endif
-
-        @if ($isManager && ! $selectedPeriod->isClosed() && ($pendingSharesCount > 0 || $pendingFinesCount > 0))
-            <form method="POST" action="{{ route('statements.post-charges') }}" style="margin-top: 12px;">
-                @csrf
-                <input type="hidden" name="billing_period_id" value="{{ $selectedPeriod->id }}">
-                <button type="submit" class="btn btn-sm">Post Pending Charges ({{ $pendingSharesCount }} share(s), {{ $pendingFinesCount }} fine(s))</button>
-            </form>
         @endif
     </div>
 
@@ -107,40 +66,50 @@
             $netAbs = \App\Models\LedgerEntry::fromCents(abs($st['net_balance_cents']));
         @endphp
         <div class="card">
-            <h2>{{ $st['member']->user->name }} <span class="muted" style="font-weight: 400;">({{ $st['member']->room?->name ?? 'Unassigned' }})</span></h2>
-            @if ($st['status'] === 'surplus')
-                <div class="big-amount amt-pos">+{{ $netAbs }} BDT</div><span class="badge badge-surplus">Surplus</span>
-            @elseif ($st['status'] === 'due')
-                <div class="big-amount amt-neg">-{{ $netAbs }} BDT</div><span class="badge badge-due">Due</span>
-            @else
-                <div class="big-amount amt-neutral">0.00 BDT</div><span class="badge badge-settled">Settled</span>
-            @endif
-            <span class="muted" style="margin-left: 8px;">Credits ({{ \App\Models\LedgerEntry::fromCents($st['total_credits_cents']) }}) &minus; Charges ({{ \App\Models\LedgerEntry::fromCents($st['total_charges_cents']) }})</span>
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+                <div>
+                    <h2 style="margin:0">{{ $st['member']->user->name }} <span class="muted" style="font-weight: 400;">({{ $st['member']->room?->name ?? 'Unassigned' }})</span></h2>
+                    <div class="muted">Credits ({{ \App\Models\LedgerEntry::fromCents($st['total_credits_cents']) }}) &minus; Charges ({{ \App\Models\LedgerEntry::fromCents($st['total_charges_cents']) }})</div>
+                </div>
+                <div style="text-align:right">
+                    @if ($st['status'] === 'surplus')
+                        <div class="big-amount amt-pos" style="margin:0">+{{ $netAbs }} BDT</div><span class="badge badge-surplus">Surplus</span>
+                    @elseif ($st['status'] === 'due')
+                        <div class="big-amount amt-neg" style="margin:0">-{{ $netAbs }} BDT</div><span class="badge badge-due">Due</span>
+                    @else
+                        <div class="big-amount amt-neutral" style="margin:0">0.00 BDT</div><span class="badge badge-settled">Settled</span>
+                    @endif
+                </div>
+            </div>
 
-            <div class="split-grid" style="margin-top: 12px;">
+            <div class="split-grid" style="margin-top: 16px;">
                 <div>
                     <h3>Charges</h3>
-                    <table><tbody>
-                        <tr><td>Meal Charges<div class="muted">{{ $st['resident_meals'] }} resident (OFF: {{ $st['off_count'] }}) + {{ $st['guest_meals'] }} guest = {{ $st['total_units'] }} unit(s) &times; {{ $mealRate }}</div></td><td class="num">{{ \App\Models\LedgerEntry::fromCents($st['meal_charge_cents']) }}</td></tr>
-                        <tr><td>Allocated Expenses (F6)@if (count($st['share_rows']) > 0)<div class="muted">{{ count($st['share_rows']) }} line(s)</div>@endif</td><td class="num">{{ \App\Models\LedgerEntry::fromCents($st['allocated_cents']) }}</td></tr>
-                        <tr><td>Violation Fines (F12)@if ($st['pending_fine_cents'] > 0)<div class="muted">Includes {{ \App\Models\LedgerEntry::fromCents($st['pending_fine_cents']) }} unposted</div>@endif</td><td class="num">{{ \App\Models\LedgerEntry::fromCents($st['fine_cents']) }}</td></tr>
-                        <tr class="total-row"><td>Total Charges</td><td class="num">{{ \App\Models\LedgerEntry::fromCents($st['total_charges_cents']) }}</td></tr>
-                    </tbody></table>
+                    <div class="table-wrap">
+                        <table><tbody>
+                            <tr><td>Meal Charges<div class="muted">{{ $st['resident_meals'] }} resident (OFF: {{ $st['off_count'] }}) + {{ $st['guest_meals'] }} guest = {{ $st['total_units'] }} unit(s) &times; {{ $mealRate }}</div></td><td class="num">{{ \App\Models\LedgerEntry::fromCents($st['meal_charge_cents']) }}</td></tr>
+                            <tr><td>Allocated Expenses (F6)@if (count($st['share_rows']) > 0)<div class="muted">{{ count($st['share_rows']) }} line(s)</div>@endif</td><td class="num">{{ \App\Models\LedgerEntry::fromCents($st['allocated_cents']) }}</td></tr>
+                            <tr><td>Violation Fines (F12)@if ($st['pending_fine_cents'] > 0)<div class="muted">Includes {{ \App\Models\LedgerEntry::fromCents($st['pending_fine_cents']) }} unposted</div>@endif</td><td class="num">{{ \App\Models\LedgerEntry::fromCents($st['fine_cents']) }}</td></tr>
+                            <tr class="total-row"><td>Total Charges</td><td class="num">{{ \App\Models\LedgerEntry::fromCents($st['total_charges_cents']) }}</td></tr>
+                        </tbody></table>
+                    </div>
                 </div>
                 <div>
                     <h3>Credits &amp; Payments</h3>
-                    <table><tbody>
-                        <tr><td>Deposits (F3, {{ $selectedPeriod->label() }})</td><td class="num">{{ \App\Models\LedgerEntry::fromCents($st['deposit_cents']) }}</td></tr>
-                        <tr><td>Authorized Deductions (F3)</td><td class="num">-{{ \App\Models\LedgerEntry::fromCents($st['deduction_cents']) }}</td></tr>
-                        <tr><td>Recorded Bill Payments</td><td class="num">{{ \App\Models\LedgerEntry::fromCents($st['payment_cents']) }}</td></tr>
-                        @if ($st['fine_reversal_cents'] > 0)
-                            <tr><td>Fine Reversal Credits (F12)</td><td class="num">{{ \App\Models\LedgerEntry::fromCents($st['fine_reversal_cents']) }}</td></tr>
-                        @endif
-                        @if ($st['reimbursement_cents'] > 0)
-                            <tr><td>Out-of-Pocket Reimbursements (F2)</td><td class="num">{{ \App\Models\LedgerEntry::fromCents($st['reimbursement_cents']) }}</td></tr>
-                        @endif
-                        <tr class="total-row"><td>Total Credits</td><td class="num">{{ \App\Models\LedgerEntry::fromCents($st['total_credits_cents']) }}</td></tr>
-                    </tbody></table>
+                    <div class="table-wrap">
+                        <table><tbody>
+                            <tr><td>Deposits (F3, {{ $selectedPeriod->label() }})</td><td class="num">{{ \App\Models\LedgerEntry::fromCents($st['deposit_cents']) }}</td></tr>
+                            <tr><td>Authorized Deductions (F3)</td><td class="num">{{ $st['deduction_cents'] > 0 ? '-' : '' }}{{ \App\Models\LedgerEntry::fromCents($st['deduction_cents']) }}</td></tr>
+                            <tr><td>Recorded Bill Payments</td><td class="num">{{ \App\Models\LedgerEntry::fromCents($st['payment_cents']) }}</td></tr>
+                            @if ($st['fine_reversal_cents'] > 0)
+                                <tr><td>Fine Reversal Credits (F12)</td><td class="num">{{ \App\Models\LedgerEntry::fromCents($st['fine_reversal_cents']) }}</td></tr>
+                            @endif
+                            @if ($st['reimbursement_cents'] > 0)
+                                <tr><td>Out-of-Pocket Reimbursements (F2)</td><td class="num">{{ \App\Models\LedgerEntry::fromCents($st['reimbursement_cents']) }}</td></tr>
+                            @endif
+                            <tr class="total-row"><td>Total Credits</td><td class="num">{{ \App\Models\LedgerEntry::fromCents($st['total_credits_cents']) }}</td></tr>
+                        </tbody></table>
+                    </div>
                     <p class="muted" style="margin: 8px 0 0;">Cumulative Deposit Fund Balance: <strong>{{ \App\Models\LedgerEntry::fromCents($st['cumulative_deposit_cents']) }} BDT</strong></p>
                 </div>
             </div>
@@ -226,7 +195,7 @@
                     @forelse ($statements as $mId => $row)
                         @php $rowNet = \App\Models\LedgerEntry::fromCents($row['net_balance_cents']); @endphp
                         <tr>
-                            <td>{{ $row['member']->user->name }}</td>
+                            <td><strong>{{ $row['member']->user->name }}</strong></td>
                             <td class="num">{{ $row['total_units'] }}</td>
                             <td class="num">{{ \App\Models\LedgerEntry::fromCents($row['meal_charge_cents']) }}</td>
                             <td class="num">{{ \App\Models\LedgerEntry::fromCents($row['allocated_cents']) }}</td>
@@ -234,7 +203,7 @@
                             <td class="num">{{ \App\Models\LedgerEntry::fromCents($row['net_deposit_cents']) }}</td>
                             <td class="num">{{ \App\Models\LedgerEntry::fromCents($row['payment_cents']) }}</td>
                             <td class="num {{ $row['net_balance_cents'] > 0 ? 'amt-pos' : ($row['net_balance_cents'] < 0 ? 'amt-neg' : 'amt-neutral') }}">{{ $row['net_balance_cents'] > 0 ? '+' : '' }}{{ $rowNet }} <span class="muted">({{ ucfirst($row['status']) }})</span></td>
-                            <td><a class="btn btn-sm" href="{{ route('statements.index', ['billing_period_id' => $selectedPeriod->id, 'membership_id' => $mId]) }}">View</a></td>
+                            <td><a class="btn btn-sm mm-btn-secondary" href="{{ route('statements.index', ['billing_period_id' => $selectedPeriod->id, 'membership_id' => $mId]) }}">View</a></td>
                         </tr>
                     @empty
                         <tr><td colspan="9" class="muted">No residents found for this billing period.</td></tr>
@@ -263,6 +232,4 @@
             @endif
         </div>
     @endif
-</div>
-</body>
-</html>
+@endsection

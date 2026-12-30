@@ -3,36 +3,6 @@
 @section('title', 'Recurring duty rotations')
 
 @section('content')
-    <style>
-        .f11-meta { color: #555; font-size: 13px; margin: 4px 0; }
-        .f11-date-input { width: 100%; padding: 9px; margin-top: 4px; box-sizing: border-box; border: 1px solid #bbb; border-radius: 4px; font-family: inherit; }
-        .f11-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
-        .f11-actions form { margin: 0; }
-        .f11-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
-        .f11-badge-active { background: #e5f4e4; color: #1b5e20; }
-        .f11-badge-paused { background: #eee; color: #555; }
-        .f11-badge-overdue { background: #fbebeb; color: #b00020; }
-        .f11-badge-projected { background: #f4f6f8; color: #1f3b57; border: 1px dashed #1f3b57; }
-        .f11-badge-pending { background: #f4f6f8; color: #222; border: 1px solid #bbb; }
-        .f11-badge-in_progress { background: #e8eef5; color: #1f3b57; }
-        .f11-badge-done { background: #e5f4e4; color: #1b5e20; }
-        .f11-badge-verified { background: #1f3b57; color: #fff; }
-        .f11-badge-missed { background: #fbebeb; color: #b00020; }
-        .f11-badge-skipped { background: #fff3cd; color: #664d03; }
-        .f11-table-wrap { overflow-x: auto; }
-        .f11-participants { list-style: none; padding: 0; margin: 8px 0 0; }
-        .f11-participants li { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px solid #eee; }
-        .f11-participants li input[type=checkbox] { width: auto; margin: 0; }
-        .f11-pos-input { width: 64px !important; padding: 4px 6px !important; margin: 0 !important; }
-        .f11-section-box { background: #f8fafc; border: 1px solid #e1e7ee; border-radius: 6px; padding: 10px 12px; margin-top: 12px; }
-        .f11-edit-details { margin-top: 12px; }
-        .f11-edit-details summary { cursor: pointer; font-weight: bold; color: #1f3b57; }
-        .f11-mine { font-weight: bold; color: #1f3b57; }
-        .f11-inline-chip { display: inline-block; padding: 2px 6px; margin: 2px 4px 2px 0; border-radius: 4px; background: #e8eef5; color: #1f3b57; font-size: 12px; }
-        .f11-inline-chip-next { background: #1f3b57; color: #fff; font-weight: bold; }
-        .f11-inline-chip-ineligible { background: #fff3cd; color: #664d03; text-decoration: line-through; }
-    </style>
-
     <h2>Recurring duty rotations &mdash; {{ $mess->name }}</h2>
     <p class="f11-meta">
         Schedules display <strong>projected upcoming turns</strong> without creating premature household tasks.

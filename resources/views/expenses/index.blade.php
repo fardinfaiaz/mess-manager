@@ -56,30 +56,44 @@
         <form method="POST" action="{{ route('expenses.store') }}">
             @csrf
 
-            <label for="category">Category</label>
-            <select name="category" id="category" required>
-                @foreach ($categories as $category)
-                    <option value="{{ $category }}" {{ old('category') === $category ? 'selected' : '' }}>
-                        {{ $category }}
-                    </option>
-                @endforeach
-            </select>
+            <div class="form-grid">
+                <div>
+                    <label for="category">Category</label>
+                    <select name="category" id="category" required>
+                        @foreach ($categories as $category)
+                            <option value="{{ $category }}" {{ old('category') === $category ? 'selected' : '' }}>
+                                {{ $category }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
 
-            <label for="amount">Amount (BDT)</label>
-            <input type="number" name="amount" id="amount" step="0.01" min="1" value="{{ old('amount') }}" required>
+                <div>
+                    <label for="amount">Amount (BDT)</label>
+                    <input type="number" name="amount" id="amount" step="0.01" min="1" placeholder="e.g. 500.00" value="{{ old('amount') }}" required>
+                </div>
 
-            <label for="date">Date</label>
-            <input type="date" name="date" id="date" value="{{ old('date', now()->toDateString()) }}" required>
+                <div>
+                    <label for="date">Date</label>
+                    <input type="date" name="date" id="date" value="{{ old('date', now()->toDateString()) }}" required>
+                </div>
+            </div>
 
-            <label for="note">Note (Optional)</label>
-            <input type="text" name="note" id="note" value="{{ old('note') }}">
+            <div class="form-grid">
+                <div>
+                    <label for="note">Note (Optional)</label>
+                    <input type="text" name="note" id="note" placeholder="Short description of purchase or bill" value="{{ old('note') }}">
+                </div>
 
-            <label for="receipt_url">Receipt URL (Optional)</label>
-            <input type="url" name="receipt_url" id="receipt_url" value="{{ old('receipt_url') }}">
+                <div>
+                    <label for="receipt_url">Receipt URL (Optional)</label>
+                    <input type="url" name="receipt_url" id="receipt_url" placeholder="https://..." value="{{ old('receipt_url') }}">
+                </div>
+            </div>
 
-            <label style="font-weight: normal;">
-                <input type="checkbox" name="paid_out_of_pocket" value="1" {{ old('paid_out_of_pocket') ? 'checked' : '' }}>
-                Paid out of pocket
+            <label style="display:flex;align-items:center;gap:8px;font-weight:500;margin-top:12px;">
+                <input type="checkbox" name="paid_out_of_pocket" value="1" style="width:auto;" {{ old('paid_out_of_pocket') ? 'checked' : '' }}>
+                Paid out of pocket (mark for reimbursement later)
             </label>
 
             <button type="submit" class="btn">Submit Expense</button>
@@ -89,6 +103,7 @@
     @if ($period)
         <div class="card">
             <h2>Submitted Expenses</h2>
+            <div class="table-wrap">
             <table>
                 <thead>
                     <tr>
@@ -162,6 +177,7 @@
                     @endforelse
                 </tbody>
             </table>
+            </div>
         </div>
     @endif
 @endsection

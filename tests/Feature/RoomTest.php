@@ -399,4 +399,77 @@ class RoomTest extends TestCase
 
         $this->assertDatabaseCount('task_assignments', 0);
     }
+
+    public function test_manager_can_transfer_management_to_active_resident_and_loses_manager_access(): void
+    {
+        [$oldManagerUser, $mess, $oldManager] = $this->createMessWithManager('Mess A');
+        $room = Room::create(['mess_id' => $mess->id, 'name' => '101', 'capacity' => 2]);
+        [$residentUser, $resident] = $this->addMember($mess, $room, 'resident');
+
+        $this->actingAs($oldManagerUser)
+            ->post(route('rooms.transfer-manager'), ['membership_id' => $resident->id])
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHas('success', "Management transferred to {$residentUser->name}. You are now a resident of this mess.");
+
+        $this->assertSame('resident', $oldManager->fresh()->role);
+        $this->assertSame('active', $oldManager->fresh()->status);
+        $this->assertSame('manager', $resident->fresh()->role);
+        $this->assertSame('active', $resident->fresh()->status);
+
+        // Previous manager can no longer manage rooms; new manager can (fresh() mimics a new HTTP request)
+        $this->actingAs($oldManagerUser->fresh())->get(route('rooms.index'))->assertForbidden();
+        $this->actingAs($residentUser->fresh())->get(route('rooms.index'))->assertOk();
+    }
+
+    public function test_transferring_management_to_room_leader_vacates_old_room_leader(): void
+    {
+        [$oldManagerUser, $mess, $oldManager] = $this->createMessWithManager('Mess A');
+        $room = Room::create(['mess_id' => $mess->id, 'name' => '101', 'capacity' => 2]);
+        [$leaderUser, $leader] = $this->addMember($mess, $room, 'room_leader');
+
+        $this->actingAs($oldManagerUser)
+            ->post(route('rooms.transfer-manager'), ['membership_id' => $leader->id])
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHas('success');
+
+        $this->assertSame('resident', $oldManager->fresh()->role);
+        $this->assertSame('manager', $leader->fresh()->role);
+        $this->assertNull($room->fresh()->leader);
+        $this->actingAs($leaderUser)->get(route('rooms.index'))->assertOk();
+    }
+
+    public function test_manager_transfer_rejects_self_inactive_cross_mess_and_unauthorized_actors(): void
+    {
+        [$managerAUser, $messA, $managerA] = $this->createMessWithManager('Mess A');
+        $roomA = Room::create(['mess_id' => $messA->id, 'name' => '101', 'capacity' => 2]);
+        [$residentA, $resA] = $this->addMember($messA, $roomA, 'resident');
+        [, $leftA] = $this->addMember($messA, null, 'resident', 'left');
+
+        [, $messB] = $this->createMessWithManager('Mess B');
+        [, $memberB] = $this->addMember($messB, null, 'resident');
+
+        // Self-transfer blocked
+        $this->actingAs($managerAUser)
+            ->post(route('rooms.transfer-manager'), ['membership_id' => $managerA->id])
+            ->assertSessionHas('error', 'You are already the manager of this mess.');
+
+        // Inactive member blocked
+        $this->actingAs($managerAUser)
+            ->post(route('rooms.transfer-manager'), ['membership_id' => $leftA->id])
+            ->assertSessionHas('error', 'Only an active member can be assigned as manager.');
+
+        // Cross-mess member returns 404
+        $this->actingAs($managerAUser)
+            ->post(route('rooms.transfer-manager'), ['membership_id' => $memberB->id])
+            ->assertNotFound();
+
+        // Resident cannot transfer management
+        $this->actingAs($residentA)
+            ->post(route('rooms.transfer-manager'), ['membership_id' => $resA->id])
+            ->assertForbidden();
+
+        // Original manager remains unchanged
+        $this->assertSame('manager', $managerA->fresh()->role);
+        $this->assertSame('resident', $resA->fresh()->role);
+    }
 }

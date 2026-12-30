@@ -155,7 +155,7 @@ class AuthAndMessTest extends TestCase
         $this->actingAs($user)->get(route('register'))->assertRedirect(route('dashboard'));
     }
 
-    public function test_no_mess_user_can_view_dashboard_onboarding_and_create_a_mess_as_manager(): void
+    public function test_no_mess_user_sees_onboarding_without_mess_creation_and_cannot_create_mess(): void
     {
         $user = User::factory()->create();
 
@@ -164,12 +164,12 @@ class AuthAndMessTest extends TestCase
             ->assertOk()
             ->assertSee('You are not part of a mess yet.')
             ->assertSee('Find a mess to join')
-            ->assertSee('Create a new mess');
+            ->assertDontSee('Create a new mess')
+            ->assertDontSee('Start a new mess');
 
         $this->actingAs($user)
             ->get(route('messes.create'))
-            ->assertOk()
-            ->assertSee('Create a mess');
+            ->assertForbidden();
 
         $this->actingAs($user)
             ->post(route('messes.store'), [
@@ -177,42 +177,19 @@ class AuthAndMessTest extends TestCase
                 'address' => 'House 7, Road 3',
                 'area' => 'Dhanmondi',
             ])
-            ->assertRedirect(route('dashboard'))
-            ->assertSessionHas('success', 'Mess created. You are its manager.');
-
-        $mess = Mess::where('name', 'Green Valley Mess')->firstOrFail();
-        $this->assertSame($user->id, $mess->created_by);
-        $this->assertSame('Dhanmondi', $mess->area);
-
-        $this->assertDatabaseHas('memberships', [
-            'user_id' => $user->id,
-            'mess_id' => $mess->id,
-            'role' => 'manager',
-            'status' => 'active',
-        ]);
-        $this->assertSame(now()->toDateString(), $user->fresh()->activeMembership->joined_at->toDateString());
-    }
-
-    public function test_mess_creation_validation_and_existing_member_cannot_create_second_mess(): void
-    {
-        $newUser = User::factory()->create();
-
-        $this->actingAs($newUser)
-            ->post(route('messes.store'), [
-                'name' => '',
-                'address' => '',
-                'area' => '',
-            ])
-            ->assertSessionHasErrors(['name', 'address', 'area']);
+            ->assertForbidden();
 
         $this->assertSame(0, Mess::count());
+        $this->assertNull($user->fresh()->activeMembership);
+    }
 
+    public function test_existing_member_cannot_access_mess_creation_endpoints(): void
+    {
         [$manager] = $this->createMessWithManager('Existing Mess');
 
         $this->actingAs($manager)
             ->get(route('messes.create'))
-            ->assertRedirect(route('dashboard'))
-            ->assertSessionHas('error', 'You already belong to a mess.');
+            ->assertForbidden();
 
         $this->actingAs($manager)
             ->post(route('messes.store'), [
@@ -220,8 +197,7 @@ class AuthAndMessTest extends TestCase
                 'address' => '99 Street',
                 'area' => 'Uttara',
             ])
-            ->assertRedirect(route('dashboard'))
-            ->assertSessionHas('error', 'You already belong to a mess.');
+            ->assertForbidden();
 
         $this->assertSame(1, Mess::count());
     }

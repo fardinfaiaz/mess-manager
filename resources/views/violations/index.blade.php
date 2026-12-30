@@ -3,23 +3,6 @@
 @section('title', 'Violations & fines')
 
 @section('content')
-    <style>
-        .f12-meta { color: #555; font-size: 13px; margin: 4px 0; }
-        .f12-date-input { width: 100%; padding: 9px; margin-top: 4px; box-sizing: border-box; border: 1px solid #bbb; border-radius: 4px; font-family: inherit; }
-        .f12-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
-        .f12-badge-recorded { background: #e8eef5; color: #1f3b57; }
-        .f12-badge-fine_applied { background: #e5f4e4; color: #1b5e20; }
-        .f12-badge-reversed { background: #eee; color: #555; text-decoration: line-through; }
-        .f12-badge-unposted { background: #fff3cd; color: #664d03; }
-        .f12-badge-posted { background: #1f3b57; color: #fff; }
-        .f12-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
-        .f12-actions form { margin: 0; }
-        .f12-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin-top: 12px; }
-        .f12-filter-field { flex: 1 1 180px; }
-        .f12-table-wrap { overflow-x: auto; }
-        .f12-reverse-box { margin-top: 10px; padding-top: 8px; border-top: 1px solid #eee; }
-    </style>
-
     <h2>Violations &amp; fines &mdash; {{ $mess->name }}</h2>
 
     @if ($errors->any())
@@ -279,7 +262,7 @@
                         method="POST"
                         action="{{ route('violations.reverse', $violation) }}"
                         class="f12-reverse-box"
-                        onsubmit="return confirm('Reverse this violation? It will remain permanently in history.');"
+                        data-mm-confirm="Reverse this violation? It will remain permanently in history."
                     >
                         @csrf
                         <label for="reverse_reason_{{ $violation->id }}" style="margin-top:0">Reversal reason</label>

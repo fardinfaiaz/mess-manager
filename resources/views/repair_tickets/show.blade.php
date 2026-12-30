@@ -14,9 +14,10 @@
     <p>{!! nl2br(e($ticket->description)) !!}</p>
     <p class="meta">Reported by {{ $ticket->membership->user->name }}</p>
     @if ($ticket->assignee) <p><strong>Assigned to:</strong> {{ $ticket->assignee }}</p> @endif
-    @if ($ticket->cost) <p><strong>Cost:</strong> {{ number_format((float) $ticket->cost, 2) }} Tk (added to this mess's expenses)</p> @endif
+    @if ($ticket->cost) <p><strong>Cost:</strong> {{ number_format((float) $ticket->cost, 2) }} BDT (added to <a href="{{ route('expenses.index') }}">this mess's expenses</a>)</p> @endif
 
     <h3>Progress</h3>
+    <div class="table-wrap">
     <table>
         <tr><th>When</th><th>Status</th><th>By</th><th>Note</th></tr>
         @foreach ($ticket->updates as $update)
@@ -28,6 +29,7 @@
             </tr>
         @endforeach
     </table>
+    </div>
 
     @if ($membership->isManager() && $ticket->nextStatuses())
         <div class="card">
@@ -45,7 +47,7 @@
                 <input type="text" id="assignee" name="assignee" maxlength="100" value="{{ old('assignee', $ticket->assignee) }}" placeholder="e.g. Karim, electrician">
 
                 @if (in_array('resolved', $ticket->nextStatuses(), true))
-                    <label for="cost">Repair cost in Tk (optional)</label>
+                    <label for="cost">Repair cost in BDT (optional)</label>
                     <input type="number" id="cost" name="cost" min="0" step="0.01" value="{{ old('cost') }}">
                 @endif
 

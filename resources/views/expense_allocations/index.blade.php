@@ -3,25 +3,6 @@
 @section('title', 'Expense splitting & allocation')
 
 @section('content')
-    <style>
-        .f6-meta { color: #555; font-size: 13px; margin: 4px 0; }
-        .f6-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
-        .f6-badge-preview { background: #f4f6f8; color: #1f3b57; border: 1px dashed #1f3b57; }
-        .f6-badge-confirmed { background: #e5f4e4; color: #1b5e20; }
-        .f6-badge-immutable { background: #e8eef5; color: #1f3b57; }
-        .f6-badge-unposted { background: #fff3cd; color: #664d03; }
-        .f6-badge-posted { background: #1f3b57; color: #fff; }
-        .f6-preview-box { background: #f8fafc; border: 2px dashed #1f3b57; border-radius: 6px; padding: 14px; margin-top: 16px; }
-        .f6-history-box { background: #f8fafc; border: 1px solid #e1e7ee; border-radius: 6px; padding: 12px; margin-top: 12px; }
-        .f6-check-list { list-style: none; padding: 0; margin: 6px 0 0; }
-        .f6-check-list li { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid #eee; }
-        .f6-check-list li input[type=checkbox] { width: auto; margin: 0; }
-        .f6-amount-input { width: 110px !important; padding: 5px 6px !important; margin: 0 !important; }
-        .f6-table-wrap { overflow-x: auto; }
-        .f6-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-        .f6-actions form { margin: 0; }
-    </style>
-
     <h2>Expense splitting &amp; allocation &mdash; {{ $mess->name }}</h2>
 
     @if ($errors->any())

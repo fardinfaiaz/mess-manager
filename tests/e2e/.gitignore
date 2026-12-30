@@ -1,0 +1,4 @@
+.auth/
+screenshots/
+test-results/
+playwright-report/

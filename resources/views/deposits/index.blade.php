@@ -1,138 +1,15 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Deposit Fund Tracking - MessManager</title>
-    <style>
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background: #f3f4f6;
-            color: #111827;
-            margin: 0;
-            padding: 24px 16px;
-        }
-        .container {
-            max-width: 960px;
-            margin: 0 auto;
-            background: #ffffff;
-            border: 1px solid #e5e7eb;
-            border-radius: 10px;
-            padding: 24px;
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-        }
-        h1 { margin: 0 0 12px; font-size: 26px; }
-        h2 { margin: 0 0 12px; font-size: 18px; }
-        .btn {
-            display: inline-block;
-            background: #1e3a5f;
-            color: #ffffff;
-            text-decoration: none;
-            border: none;
-            border-radius: 5px;
-            padding: 7px 14px;
-            font-size: 13px;
-            font-weight: 600;
-            cursor: pointer;
-        }
-        .btn:hover { background: #162c49; }
-        .btn-full { width: 100%; padding: 10px 14px; font-size: 14px; }
-        .btn-sm { padding: 4px 10px; font-size: 12px; }
-        .card {
-            border: 1px solid #d1d5db;
-            border-radius: 8px;
-            padding: 16px;
-            margin-top: 16px;
-        }
-        .alert-success {
-            background: #dcfce7;
-            color: #166534;
-            border: 1px solid #bbf7d0;
-            border-radius: 6px;
-            padding: 10px 14px;
-            margin-top: 14px;
-            font-size: 14px;
-        }
-        .alert-error {
-            background: #fee2e2;
-            color: #991b1b;
-            border: 1px solid #fecaca;
-            border-radius: 6px;
-            padding: 10px 14px;
-            margin-top: 14px;
-            font-size: 14px;
-        }
-        .alert-error ul { margin: 4px 0 0 18px; padding: 0; }
-        .big-amount {
-            font-size: 30px;
-            font-weight: 700;
-            color: #1e3a5f;
-            margin: 4px 0 6px;
-        }
-        .muted { color: #4b5563; font-size: 13px; }
-        label {
-            display: block;
-            font-size: 13px;
-            font-weight: 600;
-            margin: 12px 0 4px;
-        }
-        input, select {
-            width: 100%;
-            box-sizing: border-box;
-            padding: 8px 10px;
-            border: 1px solid #9ca3af;
-            border-radius: 4px;
-            font-size: 14px;
-            background: #ffffff;
-        }
-        .form-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-            gap: 12px;
-        }
-        .filter-row {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            align-items: center;
-            margin-bottom: 12px;
-        }
-        .filter-row select { width: auto; min-width: 220px; }
-        .table-wrap { overflow-x: auto; }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 14px;
-        }
-        th, td {
-            text-align: left;
-            padding: 9px 8px;
-            border-bottom: 1px solid #e5e7eb;
-            vertical-align: top;
-        }
-        th { font-size: 13px; color: #374151; }
-        .num { text-align: right; white-space: nowrap; }
-        .badge {
-            display: inline-block;
-            padding: 2px 8px;
-            border-radius: 999px;
-            font-size: 12px;
-            font-weight: 600;
-        }
-        .badge-deposit { background: #dcfce7; color: #166534; }
-        .badge-deduction { background: #fef3c7; color: #92400e; }
-        .amt-pos { color: #166534; font-weight: 600; }
-        .amt-neg { color: #991b1b; font-weight: 600; }
-    </style>
-</head>
-<body>
-<div class="container">
-    <h1>Deposit Fund Tracking</h1>
-    <a href="{{ url('/dashboard') }}" class="btn">&larr; Back to Dashboard</a>
+@extends('layouts.app')
 
-    @if (session('status'))
-        <div class="alert-success">{{ session('status') }}</div>
-    @endif
+@section('title', 'Deposit Fund Tracking')
+
+@section('content')
+    <div class="mm-page-header">
+        <div>
+            <h1>Deposit Fund Tracking</h1>
+            <p class="mm-page-subtitle">Record resident deposits, authorized deductions, and review chronological running balances.</p>
+        </div>
+        <a href="{{ url('/dashboard') }}" class="btn mm-btn-secondary btn-sm">&larr; Back to Dashboard</a>
+    </div>
 
     @if ($errors->any())
         <div class="alert-error">
@@ -227,7 +104,7 @@
                         @endphp
                         <tr>
                             <td>
-                                {{ $m->user->name }}
+                                <strong>{{ $m->user->name }}</strong>
                                 @if ($m->status !== 'active')
                                     <span class="muted">({{ $m->status }})</span>
                                 @endif
@@ -237,7 +114,7 @@
                             <td class="num">{{ \App\Models\LedgerEntry::fromCents($s['deducted_cents']) }}</td>
                             <td class="num"><strong>{{ \App\Models\LedgerEntry::fromCents($s['balance_cents']) }}</strong></td>
                             <td>
-                                <a class="btn btn-sm" href="{{ route('deposits.index', ['membership_id' => $m->id]) }}">View</a>
+                                <a class="btn btn-sm mm-btn-secondary" href="{{ route('deposits.index', ['membership_id' => $m->id]) }}">View</a>
                             </td>
                         </tr>
                     @empty
@@ -264,9 +141,9 @@
                         </option>
                     @endforeach
                 </select>
-                <button type="submit" class="btn">Filter</button>
+                <button type="submit" class="btn btn-sm">Filter</button>
                 @if ($selectedMemberId !== null)
-                    <a href="{{ route('deposits.index') }}" class="btn">Show All</a>
+                    <a href="{{ route('deposits.index') }}" class="btn btn-sm mm-btn-secondary">Show All</a>
                 @endif
             </form>
         @endif
@@ -320,6 +197,4 @@
             Running balances are calculated chronologically from each resident's recorded deposits and authorized deductions.
         </p>
     </div>
-</div>
-</body>
-</html>
+@endsection

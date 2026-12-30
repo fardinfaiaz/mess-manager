@@ -28,6 +28,8 @@ use App\Http\Controllers\ComplaintController;
 use App\Http\Controllers\MealRateController;
 use App\Http\Controllers\DepositController;
 use App\Http\Controllers\StatementController;
+use App\Http\Controllers\SystemAdminController;
+use App\Http\Middleware\EnsureSystemAdmin;
 
 
 
@@ -46,9 +48,16 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-    // Mess setup (Fardin)
-    Route::get('/messes/create', [MessController::class, 'create'])->name('messes.create');
-    Route::post('/messes', [MessController::class, 'store'])->name('messes.store');
+    // Global System Admin (platform-level)
+    Route::middleware(EnsureSystemAdmin::class)->group(function () {
+        Route::get('/admin', [SystemAdminController::class, 'index'])->name('admin.dashboard');
+        Route::post('/admin/messes', [SystemAdminController::class, 'storeMess'])->name('admin.messes.store');
+        Route::post('/admin/messes/{mess}/manager', [SystemAdminController::class, 'assignManager'])->name('admin.messes.assign-manager');
+
+        // Legacy mess-creation URLs are now restricted exclusively to Global System Admin
+        Route::get('/messes/create', [MessController::class, 'create'])->name('messes.create');
+        Route::post('/messes', [MessController::class, 'store'])->name('messes.store');
+    });
 
     // F1 Join requests - visitor side (Fardin)
     Route::get('/messes', [JoinRequestController::class, 'search'])->name('messes.search');
@@ -70,6 +79,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/rooms/{room}/edit', [RoomController::class, 'edit'])->name('rooms.edit');
         Route::put('/rooms/{room}', [RoomController::class, 'update'])->name('rooms.update');
         Route::post('/rooms/assign', [RoomController::class, 'assignMember'])->name('rooms.assign');
+        Route::post('/rooms/transfer-manager', [RoomController::class, 'transferManager'])->name('rooms.transfer-manager');
         Route::post('/rooms/{room}/leader', [RoomController::class, 'setLeader'])->name('rooms.leader');
 
         // F14 Emergency announcements - manager side (Labonno)
